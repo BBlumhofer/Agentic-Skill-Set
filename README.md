@@ -13,9 +13,9 @@ A thin house layer over ponytail and Matt Pocock's skills.
 - **Skill `lean`** (`/lean <task>`): sizes the task S/M/L and routes to the skills above and, if installed, ponytail and Matt Pocock's skills (grilling, to-tickets, wayfinder, implement, tdd, handoff).
 - **Agents `lean-scout`** (haiku, read-only search) **and `lean-builder`** (sonnet, implements one specified step, commits small, never pushes). Planning, scope-cut and review stay in the main session.
 - **Model sheet `lean-models.md`**: role to model table. A file at `$LEAN_STACK_HOME/models.md` (default `~/.lean-stack/models.md`) replaces it.
-- **Hook `session_router`** (SessionStart): injects about 80 words of routing hints plus the model sheet. Disable with `LEAN_STACK_ROUTER=0` (or `off`, `false`).
+- **Hook `session_router`** (SessionStart): injects about 80 words of routing hints plus the model sheet. Off by default; turn it on with `LEAN_STACK_ROUTER=1` in Claude Code's environment (the AGENTS.md study, Gloaguen et al. 2026, found such context adds exploration and >20% cost without better results).
 - **Hook `lean_check --hook`** (Stop): prints the one-line summary as a system message when code changed since the branch start. Never blocks, always exits 0.
-- **Hook `git_guard`** (PreToolUse on Bash/PowerShell): blocks force pushes and asks before pushing to `main`/`master` or running `git reset --hard`.
+- **Hook `git_guard`** (PreToolUse on Bash/PowerShell): blocks force pushes and asks before pushing to `main`/`master` or running `git reset --hard`. It also blocks a push when `lean_check` finds hard failures in the committed branch (duplicate blocks, a commit adding over 1,000 lines). Only the agent's pushes go through it; turn it off with `LEAN_STACK_PUSH_GATE=0` in Claude Code's environment.
 
 ### Install
 

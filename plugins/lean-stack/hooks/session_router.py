@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """SessionStart hook: injects a short lean-stack router plus the model sheet as context.
 
-Off when LEAN_STACK_ROUTER is 0/off/false. The sheet is $LEAN_STACK_HOME/models.md
+Opt-in: on only when LEAN_STACK_ROUTER is 1/on/true (repo context files tend to add
+exploration and cost without better results, Gloaguen et al. 2026).  The sheet is $LEAN_STACK_HOME/models.md
 (default ~/.lean-stack/models.md) if present, else lean-models.md of the plugin.
 Never fails the session.
 """
@@ -22,7 +23,7 @@ def sheet():
 
 def main():
     try:
-        if os.environ.get("LEAN_STACK_ROUTER", "").strip().lower() in ("0", "off", "false"):
+        if os.environ.get("LEAN_STACK_ROUTER", "").strip().lower() not in ("1", "on", "true"):
             return
         text = f"{INTRO}\n\n{sheet()}".strip()
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}))

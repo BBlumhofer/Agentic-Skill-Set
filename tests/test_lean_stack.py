@@ -150,14 +150,15 @@ class SessionRouterTest(unittest.TestCase):
 
     def test_output_is_valid_short_context(self):
         with tempfile.TemporaryDirectory() as home:
-            r = self.run_router(LEAN_STACK_HOME=home)
+            r = self.run_router(LEAN_STACK_HOME=home, LEAN_STACK_ROUTER="1")
         out = json.loads(r.stdout)["hookSpecificOutput"]
         self.assertEqual((r.returncode, out["hookEventName"]), (0, "SessionStart"))
         self.assertLessEqual(len(out["additionalContext"].split()), 170)
         self.assertIn("/lean", out["additionalContext"])
         self.assertIn("lean-scout", out["additionalContext"])
 
-    def test_disabled_by_env(self):
+    def test_off_unless_opted_in(self):
+        self.assertEqual((self.run_router().returncode, self.run_router().stdout), (0, ""))
         for v in ("0", "off", "false", "OFF"):
             r = self.run_router(LEAN_STACK_ROUTER=v)
             self.assertEqual((r.returncode, r.stdout), (0, ""), v)
@@ -165,7 +166,7 @@ class SessionRouterTest(unittest.TestCase):
     def test_user_override_replaces_model_sheet(self):
         with tempfile.TemporaryDirectory() as home:
             Path(home, "models.md").write_text("Model per role: everything on fable.\n")
-            ctx = json.loads(self.run_router(LEAN_STACK_HOME=home).stdout)["hookSpecificOutput"]["additionalContext"]
+            ctx = json.loads(self.run_router(LEAN_STACK_HOME=home, LEAN_STACK_ROUTER="on").stdout)["hookSpecificOutput"]["additionalContext"]
         self.assertIn("everything on fable", ctx)
         self.assertNotIn("lean-scout", ctx)
 
@@ -319,6 +320,20 @@ class LeanCheckTest(unittest.TestCase):
         self.git("rm", "-q", "src/main/java/Huge.java")
         self.git("commit", "-q", "-m", "cleanup")
         self.assertEqual(self.run_check()["commits"][0]["lines"], 0)
+
+    def test_push_gate(self):
+        self.commit({"src/main/java/Small.java": java("Small", "        call(x);\n")})
+        self.assertIsNone(guard.check("git push origin feat", str(self.d))[0])
+        self.commit({"src/main/java/Huge.java": java("Huge", "".join(f"        other{i}(y{i});\n" for i in range(1050)))}, "huge")
+        decision, reason = guard.check("git push -u origin feat", str(self.d))
+        self.assertEqual(decision, "deny")
+        self.assertIn("over 1000", reason)
+        os.environ["LEAN_STACK_PUSH_GATE"] = "0"
+        try:
+            self.assertIsNone(guard.check("git push origin feat", str(self.d))[0])
+        finally:
+            del os.environ["LEAN_STACK_PUSH_GATE"]
+        self.assertEqual(guard.check("git push --force origin feat", str(self.d))[0], "deny")
 
     def test_budget_hard_over_twenty_percent(self):
         self.commit({"src/main/java/H.java": java("H", block("h", 10))})

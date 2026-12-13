@@ -44,7 +44,7 @@ Budget exceeded by more than 20%, any commit adding more than 1,000 prod and tes
 
 ## Gotchas
 
-- The Stop hook of this plugin prints the same summary line after each turn when code changed. It never blocks; the gate is this skill.
+- The Stop hook prints the summary line after each turn when code changed; it never blocks. The git guard runs the same check on every `git push` by the agent and denies the push on a hard failure: fix it here, or explain to the user why it stays and let them push.
 - A branch that merged main in shows main's commits too, so commit sizes and the diff can be inflated. Pass BASE explicitly (`git merge-base HEAD origin/main`) or rebase first.
 - Duplicate detection compares 6 consecutive normalized lines (imports, braces and comments dropped, at least 100 characters). Field lists and getters can match without being worth extracting: justify and move on.
 - Single-use types count word occurrences in prod files. Types used only through reflection, config strings or generated code look unused.
