@@ -16,7 +16,7 @@ BASE defaults to the branch start. `--libs` also compares against the libraries 
 
 ## Steps
 
-1. **Run the check.** Take N from the spec's size budget if there is one (prod lines added); without a spec, leave `--budget` out.
+1. **Run the check.** Take N from a `Budget: N prod lines` line in the spec or ticket if there is one (written by `scope-cut`); without it, leave `--budget` out.
    Done when you have the summary line and the findings list.
 
 2. **Work through every finding.** Prefer deleting or reusing over explaining:
