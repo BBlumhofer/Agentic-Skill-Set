@@ -20,8 +20,8 @@ WINGET = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft/WinGet/Packages/A
 COMMON = set(dir(builtins)) | set(keyword.kwlist)
 SPECIFIC = re.compile(r"^(?!__)(?=.{6,})(?:[A-Za-z]+_\w+|[A-Z]?[a-z]+[A-Z]\w*)$")  # snake_with_underscore or CamelCase: drops generic words like name, init
 
-def run(cmd, cwd=None, timeout=None):
-    p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace")
+def run(cmd, cwd=None, timeout=None, env=None):
+    p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace")
     try:
         out, err = p.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -109,7 +109,9 @@ def one_run(task, arm, n, args, tmp, outdir):
         row["claude"] = dict(subtype="dry-run", note=r.stderr.strip()[:200])
     else:
         try:
-            r = run(claude_cmd(task["prompt"], arm, args.budget), cwd=clone, timeout=1800)
+            # venv first on PATH so the agent can run the tests with plain `python -m pytest`
+            env = {**os.environ, "PATH": str(Path(py).parent) + os.pathsep + os.environ["PATH"]}
+            r = run(claude_cmd(task["prompt"], arm, args.budget), cwd=clone, timeout=1800, env=env)
             (outdir / f"{task['id']}-{arm}-{n}.json").write_text(r.stdout, encoding="utf-8")
             try:
                 row["claude"] = json.loads(r.stdout)
@@ -159,7 +161,7 @@ def main(argv=None):
     tasks = [t for t in json.loads((BENCH / "tasks.json").read_text(encoding="utf-8")) if not args.task or t["id"] == args.task]
     outdir = BENCH / "results" / time.strftime("%Y%m%d-%H%M%S")
     outdir.mkdir(parents=True)
-    tmp = Path(tempfile.mkdtemp(prefix="stage2-"))
+    tmp = Path(tempfile.mkdtemp(prefix="stage2-")).resolve()  # long path: Claude Code refuses edits under 8.3 names like BENJAM~1
     rows = []
     head = ["task", "arm", "run", "tests h/own", "prod+ (real)", "ratio", "recall", "dups", "commits_max", "usd", "turns", "result"]
     try:

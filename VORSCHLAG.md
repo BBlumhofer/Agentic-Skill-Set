@@ -197,6 +197,19 @@ Warum dieses Paar: Python, Tests laufen schnell, kein Maven/SARL-Build, und es i
 
 **Stand 2026-12-13:** Stufe 1 liegt als Suite unter `plugins/lean-stack/evals/` (10 Trigger-, 10 Beinahe-Fälle, Grader `tool_used: Skill`). Stufe 2 liegt als `bench/stage2.py` mit 4 Aufgaben in `bench/tasks.json` (cd88f44, 715f3a3, dcb7efd aus ca-modul, 98c8a8f aus pyuaadapter). Der Probelauf ohne Agent (`--dry-run` spielt den echten Commit ein) liefert wie erwartet Verhältnis 1,0 und Reuse-Recall 1,0. Der Recall zählt nur spezifische Bibliotheksnamen (snake_case mit Unterstrich oder CamelCase, z. B. `add_monitoring_variable`, `BaseComponent`); die Nenner sind 3, 7, 2 und 2. Versteckte Tests taugen offline nicht: Die venv von ca-modul hat pyuaadapter 4.1.2a4, die alten Commits brauchen eine andere Version, das lokale pyuaadapter-Repo ist von 2024-12. Neuere ca-modul-Commits ändern keine Tests. Bewertet wird deshalb über Zeilenverhältnis, Recall, Dopplungen, Commit-Größen, Kosten und die eigenen Tests des Agenten. Beide Stufen laufen erst mit angemeldeter Kommandozeile (`claude auth login`).
 
+**Ergebnis Stufe 1 (2026-12-13, Sonnet, 2 Läufe pro Fall, ca. 1,68 USD geschätzt, Abo):** 18 von 20 Fällen bestanden. Alle 10 Beinahe-Fälle ohne lean-stack-Skill. `reuse-scan` sprang in 5 von 5 Fällen an, `scope-cut`, `lean-gate` und "wie gehen wir das schlank an" ebenfalls. Nicht bestanden: "/lean …" (vermutlich Messfehler: ein Slash-Befehl lädt den Skill ohne Skill-Werkzeug, der Grader sieht ihn nicht) und "Setz das bitte schlank um: ein REST-Endpoint …" (echter Fehlschlag).
+
+**Ergebnis Stufe 2 (2026-12-13, Sonnet, 1 Lauf pro Arm, ca. 2,86 USD; ein erster Durchgang für 2,69 USD war ungültig, weil Claude Code unter dem 8.3-Pfad `BENJAM~1` keine Edits erlaubt):**
+
+| Aufgabe | Prod-Zeilen mit / ohne (echt) | Reuse mit / ohne | USD mit / ohne |
+|---|---|---|---|
+| Energie/Temperatur | 47 / 52 (37) | 3/3 / 3/3 | 0,47 / 0,40 |
+| Teachpanel | 53 / 63 (100) | 5/7 / 6/7 | 0,36 / 0,32 |
+| Enum Store/Retrieve | 11 / 13 (18) | 2/2 / 1/2 | 0,28 / 0,21 |
+| Antriebsstrang (pyuaadapter) | 134 / 91 (169), mit: 1 Dopplungsblock | 2/2 / 2/2 | 0,41 / 0,41 |
+
+Summe 245 gegen 219 Prod-Zeilen, Reuse 12/14 gegen 12/14, 1,52 gegen 1,34 USD. **Kein messbarer Vorteil.** Die Tests taugen nicht als Signal (Timeouts über 120 s, Importfehler durch die pyuaadapter-Version). Die Aufgaben prüfen den eigentlichen Fehler auch schlecht: pyuaadapter liegt in der venv, beide Arme finden die API von selbst. Im gescheiterten Review lagen die Bibliotheken in einer anderen GitLab-Gruppe außerhalb des Repos. Konsequenz: Stufe 3 nicht starten. Stattdessen den Stack in echter Arbeit nutzen und mit `session_stats.py` gegen die Carrier-Sessions vergleichen (b4cdeac1: 59 Subagenten, alle Opus). Ein aussagekräftigerer Benchmark bräuchte Aufgaben, deren Bibliothek nicht im Repo oder in der venv liegt, und mehrere Läufe pro Arm.
+
 ### Stufe 3: ein Replay in deinem echten Stack (selten, teuer)
 
 - **C#:** `carrier-management-system` hat Commits mit sehr ausführlichen Nachrichten, die schon wie Tickets lesen (`51e0179`, `ba75ebc`, `3f0c9eb`). Gut für Umfang und Schlankheit, weniger für Reuse.
