@@ -1,0 +1,6 @@
+{
+  "name": "lean-stack",
+  "version": "0.1.0",
+  "description": "Reuse house libraries across repos before writing new code, and block force pushes.",
+  "author": { "name": "Benjamin Blumhofer" }
+}

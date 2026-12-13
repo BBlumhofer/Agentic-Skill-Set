@@ -1,0 +1,11 @@
+{
+  "name": "agentic-skill-set",
+  "owner": { "name": "Benjamin Blumhofer" },
+  "plugins": [
+    {
+      "name": "lean-stack",
+      "source": "./plugins/lean-stack",
+      "description": "Thin house layer over ponytail and Matt Pocock's skills: reuse house libraries across repos, guard git pushes."
+    }
+  ]
+}
