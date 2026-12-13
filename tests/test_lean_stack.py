@@ -13,6 +13,8 @@ def load(name, path):
 
 ri = load("reuse_index", ROOT / "skills/reuse-scan/scripts/reuse_index.py")
 guard = load("git_guard", ROOT / "hooks/git_guard.py")
+LC_PATH = ROOT / "skills/lean-gate/scripts/lean_check.py"
+lc = load("lean_check", LC_PATH)
 
 JAVA = """package sf.kl.demo;
 /** Thin HTTP client for the AAS server. */
@@ -136,6 +138,169 @@ class GitGuardTest(unittest.TestCase):
         self.assertEqual((r.returncode, out["permissionDecision"]), (0, "deny"))
         r = subprocess.run([sys.executable, str(ROOT / "hooks/git_guard.py")], input="not json",
                            capture_output=True, text=True)
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+def block(tag, n=8):
+    return "".join(f"        int {tag}{i} = compute(argument{i}) + other{tag}{i};\n" for i in range(n))
+
+def java(name, body="", extra=""):
+    return f"public class {name} {{\n    void run() {{\n{body}    }}\n{extra}}}\n"
+
+class LeanCheckTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = Path(self.tmp.name, "repo")
+        self.d.mkdir()
+        self.git("init", "-q", "-b", "main")
+        self.commit({"src/main/java/Existing.java": java("Existing", block("e")),
+                     "src/main/resources/app.json": '{"Present": 1}\n'}, "base")
+        self.git("checkout", "-q", "-b", "feat")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def git(self, *a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *a],
+                       cwd=self.d, check=True, capture_output=True)
+
+    def write(self, files):
+        for name, text in files.items():
+            f = self.d / name
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text, encoding="utf-8")
+
+    def commit(self, files, msg="step"):
+        self.write(files)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", msg)
+
+    def run_check(self, *a, libs=False, budget=None):
+        base = lc.resolve_base(str(self.d), None)
+        return lc.analyze(str(self.d), base, None, budget, libs)
+
+    def cli(self, *args, cwd=None, stdin=""):
+        return subprocess.run([sys.executable, str(LC_PATH), *args], cwd=cwd or self.d, input=stdin,
+                              capture_output=True, text=True)
+
+    def test_classification_counts_committed_and_uncommitted(self):
+        self.commit({"src/main/java/Foo.java": java("Foo", block("f", 3)),
+                     "src/test/java/FooTest.java": java("FooTest", block("t", 2)),
+                     "docs/notes.md": "a\nb\n"})
+        self.write({"src/main/resources/x.json": "[1,\n2,\n3]\n", "src/main/java/Untracked.java": java("Untracked")})
+        loc = self.run_check()["loc"]
+        self.assertEqual(loc["prod"], [7 + 4, 0])
+        self.assertEqual(loc["test"], [2 + 4, 0])
+        self.assertEqual((loc["data"], loc["docs"]), ([3, 0], [2, 0]))
+        self.assertEqual(lc.classify("src/foo.test.ts"), "test")
+        self.assertEqual(lc.classify("tests/test_a.py"), "test")
+        self.assertEqual(lc.classify("a/FooTests.cs"), "test")
+        self.assertEqual(lc.classify("a/uv.lock"), "data")
+
+    def test_duplicates_within_diff_and_against_repo(self):
+        self.commit({"src/main/java/A.java": java("A", block("x")), "src/main/java/B.java": java("B", block("x")),
+                     "src/main/java/C.java": java("C", block("e"))})
+        dups = self.run_check()["dups"]
+        by_path = {d["path"]: d["where"] for d in dups}
+        self.assertTrue(by_path["src/main/java/B.java"].startswith("added src/main/java/A.java"))
+        self.assertTrue(by_path["src/main/java/C.java"].startswith("src/main/java/Existing.java"))
+        self.assertNotIn("src/main/java/A.java", by_path)
+
+    def test_duplicates_against_libraries_only_with_libs(self):
+        lib = Path(self.tmp.name, "lib")
+        lib.mkdir()
+        (lib / "Lib.java").write_text(java("Lib", block("z")))
+        home = Path(self.tmp.name, "home")
+        home.mkdir()
+        (home / "libraries.txt").write_text(f"{lib}\n{lib}/missing.jar\n")
+        os.environ["LEAN_STACK_HOME"] = str(home)
+        try:
+            self.commit({"src/main/java/D.java": java("D", block("z"))})
+            self.assertEqual(self.run_check()["dups"], [])
+            dups = self.run_check(libs=True)["dups"]
+            self.assertIn("Lib.java", dups[0]["where"])
+        finally:
+            del os.environ["LEAN_STACK_HOME"]
+
+    def test_trivial_repetition_is_not_a_duplicate(self):
+        imports = "".join(f"import a.b.C{i};\n" for i in range(8))
+        self.commit({"src/main/java/E.java": imports + java("E", "        a();\n"), "src/main/java/F.java": imports + java("F")})
+        self.assertEqual(self.run_check()["dups"], [])
+
+    def test_comment_ratio(self):
+        body = "".join(f"        // explain step {i}\n        step{i}();\n" for i in range(10))
+        self.commit({"src/main/java/G.java": java("G", body)})
+        c = self.run_check()["comments"]
+        self.assertGreater(c["added"], 0.4)
+        self.assertEqual(c["repo"], 0)
+        self.assertEqual(lc.comment_flags(['"""doc', "more", '"""', "x = 1", "# c"], "py"), [1, 1, 1, 0, 1])
+        self.assertEqual(lc.comment_flags(["/* a", "b", "*/", "c();", "// d"], "java"), [1, 1, 1, 0, 1])
+
+    def test_single_use_type(self):
+        self.commit({"src/main/java/Lonely.java": java("Lonely"), "src/main/java/Shared.java": java("Shared"),
+                     "src/main/java/U1.java": java("U1", "        new Shared();\n"),
+                     "src/main/java/U2.java": java("U2", "        new Shared();\n"),
+                     "src/test/java/LonelyTest.java": java("LonelyTest", "        new Lonely();\n")})
+        names = {t["name"] for t in self.run_check()["single_use"]}
+        self.assertIn("Lonely", names)
+        self.assertNotIn("Shared", names)
+
+    def test_unset_config_option(self):
+        decl = '    @SerializedName("MaxWidgets") int a;\n    @SerializedName("Present") int b;\n'
+        self.commit({"src/main/java/Cfg.java": java("Cfg", "", decl)})
+        self.assertEqual([o["key"] for o in self.run_check()["unset_options"]], ["MaxWidgets"])
+
+    def test_commit_size_flags_and_exit_codes(self):
+        self.commit({"src/main/java/Big.java": java("Big", "".join(f"        call{i}(x{i});\n" for i in range(450)))}, "mid")
+        r = self.run_check()
+        self.assertEqual((r["commits_warn"], r["commits_hard"], r["status"]), (1, 0, "WARN"))
+        self.assertEqual(self.cli().returncode, 0)
+        self.commit({"src/main/java/Huge.java": java("Huge", "".join(f"        other{i}(y{i});\n" for i in range(1050)))}, "huge")
+        r = self.cli("--summary")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("1 commits >1000", r.stdout)
+        self.assertTrue(r.stdout.strip().endswith("FAIL"))
+        self.assertEqual(self.cli("--budget", "100", "--summary").returncode, 1)
+        self.git("rm", "-q", "src/main/java/Huge.java")
+        self.git("commit", "-q", "-m", "cleanup")
+        self.assertEqual(self.run_check()["commits"][0]["lines"], 0)
+
+    def test_budget_hard_over_twenty_percent(self):
+        self.commit({"src/main/java/H.java": java("H", block("h", 10))})
+        self.assertEqual(self.run_check(budget=10)["status"], "FAIL")
+        self.assertEqual(self.run_check(budget=13)["hard"], [])
+        self.assertIn("budget 13 OVER", lc.summary(self.run_check(budget=13)))
+
+    def test_json_and_head_mode_ignore_working_tree(self):
+        self.commit({"src/main/java/I.java": java("I", block("i"))})
+        self.write({"src/main/java/Dirty.java": java("Dirty", block("d", 50))})
+        out = json.loads(self.cli("main", "--head", "HEAD", "--json").stdout)
+        self.assertEqual(out["loc"]["prod"][0], 12)
+        self.assertEqual(out["head"], "HEAD")
+
+    def test_no_base_on_main_is_graceful(self):
+        self.git("checkout", "-q", "main")
+        r = self.cli()
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("no base", r.stderr)
+
+    def test_hook_silent_without_code_then_json(self):
+        r = self.cli("--hook", stdin="{}")
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+        self.commit({"docs/x.md": "hello\n"})
+        self.assertEqual(self.cli("--hook", stdin="{}").stdout, "")
+        self.write({"src/main/java/J.java": java("J", block("j"))})
+        r = self.cli("--hook", stdin="{}")
+        self.assertEqual(r.returncode, 0)
+        msg = json.loads(r.stdout)
+        self.assertEqual(list(msg), ["systemMessage"])
+        self.assertTrue(msg["systemMessage"].startswith("lean_check: prod +"))
+
+    def test_hook_never_breaks_the_session(self):
+        with tempfile.TemporaryDirectory() as plain:
+            r = self.cli("--hook", cwd=plain, stdin="not json")
+            self.assertEqual((r.returncode, r.stdout), (0, ""))
+        (self.d / ".git" / "HEAD").write_text("garbage")
+        r = self.cli("--hook", stdin="\x00\xff")
         self.assertEqual((r.returncode, r.stdout), (0, ""))
 
 if __name__ == "__main__":
