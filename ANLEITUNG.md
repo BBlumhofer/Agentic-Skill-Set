@@ -1,0 +1,72 @@
+# Anleitung: So arbeitest du mit dem Setup
+
+Stand 2026-12-13, lean-stack 0.4.0. Warum das Setup so aussieht, steht in [VORSCHLAG.md](VORSCHLAG.md).
+
+## Was installiert ist
+
+| Teil | Wo | Wie es startet |
+|---|---|---|
+| `ponytail`, `ponytail-review` | global (`~/.claude/skills`) | automatisch |
+| `humanizer` | global, läuft als eigener Subagent (`context: fork`) | automatisch; gib ihm den Text oder die Datei mit |
+| `ponytail-audit`, `-debt`, `-help` | global | nur von Hand: `/ponytail-audit` usw. |
+| Pocock-Skills (grilling, to-spec, to-tickets, wayfinder, implement, tdd, handoff …) | **nur im Projekt `agent_transfer`** (`.claude/skills`) | wie bisher |
+| `reuse-scan` | Plugin lean-stack | automatisch, oder „gibt es das schon?“ |
+| `lean-gate` | Plugin lean-stack | automatisch vor Push/MR, oder „lean gate“ |
+| `scope-cut` | Plugin lean-stack | nur von Hand: `/lean-stack:scope-cut` |
+| Agent `lean-scout` (Haiku) | Plugin lean-stack | „lass lean-scout suchen, wo …“ |
+| Agent `lean-builder` (Sonnet) | Plugin lean-stack | „setz Schritt X mit lean-builder um“ |
+| Git-Guard | Plugin-Hook | immer, bei jedem Git-Befehl des Agenten |
+| Zusammenfassungszeile | Plugin-Hook (Stop) | nach jeder Antwort, wenn sich Code geändert hat |
+| Subagenten-Standardmodell Sonnet | `~/.claude/settings.json` | immer |
+
+## Ablauf nach Größe
+
+Die Größe schätzt du selbst ein, es gibt keinen Router mehr.
+
+**S: ein Fix, unter etwa 100 Zeilen**
+1. Aufgabe beschreiben. ponytail sorgt für die kleinste Änderung.
+2. Vor dem Push: „lean gate“. Oder pushen lassen, dann prüft die Push-Schranke.
+
+**M: ein Feature in einer Session**
+1. **Wiederverwenden klären:** „Was können wir wiederverwenden?“ oder „Gibt es das schon in den Bibliotheken?“ `reuse-scan` liefert eine Tabelle *Baustein → wiederverwendet: X / neu, weil …*.
+2. **Unklares klären:** im Projekt `agent_transfer` mit `grilling`, sonst im Gespräch. Gefragt werden sollte nur, was Umfang oder Architektur ändert.
+3. **Umfang schneiden:** `/lean-stack:scope-cut`. Am Ende stehen eine Liste „Out of scope“ und die Zeile `Budget: N prod lines` in der Spec.
+4. **Umsetzen:** selbst in der Session oder Schritt für Schritt mit „setz Schritt 1 mit lean-builder um“. Nach jedem grünen Schritt wird klein committet: Daten, Code mit Tests und Doku jeweils getrennt, unter etwa 200 Zeilen.
+5. **Prüfen:** „lean gate“. Das misst den Branch, behebt die Befunde und lässt `ponytail-review` laufen.
+6. **Pushen:** am besten selbst im Terminal. Pusht der Agent, prüft der Git-Guard vorher.
+
+**L: mehrere Sessions oder Repos**
+1. Im Projekt `agent_transfer`: `wayfinder` oder `to-tickets`.
+2. Pro Ticket eine **frische Session**. Den Stand übergibt `handoff`, nicht der Chatverlauf.
+3. Jedes Ticket läuft dann wie M, mit eigenem `reuse-scan` und eigenem `scope-cut`.
+
+## Modelle
+
+- Hauptsession (Planung, Grilling, `scope-cut`, Review): dein gewähltes Modell, für Planung am besten Opus.
+- Suchen und Inventur: `lean-scout` (Haiku).
+- Klar beschriebene Umsetzungsschritte: `lean-builder` (Sonnet).
+- Alle anderen Subagenten laufen jetzt automatisch auf Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL`).
+
+## Was die Hooks tun
+
+- **Force-Push:** wird immer abgelehnt.
+- **Push auf `main`/`master` und `git reset --hard`:** Claude Code fragt dich vorher.
+- **Push-Schranke:** Hat der Branch harte Befunde, lehnt der Guard den Push des Agenten ab. Hart sind Dopplungsblöcke, ein Commit mit über 1.000 neuen Zeilen und mehr als 20 % über dem Budget. Der Agent soll die Befunde dann mit `lean-gate` beheben oder dir erklären, warum sie bleiben. Deine eigenen Pushes im Terminal prüft der Guard nicht.
+- **Nach jeder Antwort mit Codeänderung:** eine Zeile `lean_check: prod +… | … | OK/WARN/FAIL`. Sie blockiert nichts.
+
+## Pflege
+
+| Wann | Was |
+|---|---|
+| Eine Bibliothek hat sich geändert, neue Jars in `~\.m2` | `python plugins\lean-stack\skills\reuse-scan\scripts\reuse_index.py build` |
+| Neue Bibliothek | `… reuse_index.py add <Pfad>` |
+| Ab und zu: Spart das Setup etwas? | `python plugins\lean-stack\scripts\session_stats.py --last 10`. Vergleichswert ist die Carrier-Session `b4cdeac1` mit 59 Subagenten auf Opus und 1,9 Mrd. Cache-Reads. |
+| Nach einem Update von ponytail oder humanizer | Prüfen, ob `disable-model-invocation: true` (ponytail-audit/-debt/-help) und `context: fork` (humanizer) noch drinstehen |
+| Änderungen am Plugin | wirken ab der nächsten Session oder nach `/reload-plugins` (das Plugin wird direkt aus diesem Repo geladen) |
+
+## Wenn etwas hakt
+
+- **Der Agent darf nicht pushen:** Die Push-Schranke hat angeschlagen. „lean gate“ sagen, oder selbst pushen, wenn die Befunde bleiben sollen. Ganz abschalten: `LEAN_STACK_PUSH_GATE=0` in den `env`-Block von `~/.claude/settings.json`.
+- **humanizer findet keinen Text:** Als Subagent sieht er den Chat nicht. Text oder Dateipfad mitgeben, oder `context: fork` in seiner `SKILL.md` wieder entfernen.
+- **`reuse-scan` findet nichts:** Mit dem Vokabular der Bibliothek noch einmal fragen, also „bid, offer“ statt „Preis“, „submodel element collection“ statt „Liste“. Prüfen, ob die Bibliothek registriert ist (`reuse_index.py list`).
+- **Pocock-Skills fehlen:** Sie liegen nur in `agent_transfer`. In anderen Repos fehlen sie, bis du sie dort auch einrichtest.

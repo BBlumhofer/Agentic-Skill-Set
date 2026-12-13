@@ -1,6 +1,6 @@
 # Agentic-Skill-Set
 
-Personal Claude Code marketplace. Plan and rationale: [VORSCHLAG.md](VORSCHLAG.md).
+Personal Claude Code marketplace. How to work with it: [ANLEITUNG.md](ANLEITUNG.md). Plan and rationale: [VORSCHLAG.md](VORSCHLAG.md).
 
 ## lean-stack (0.4.0)
 
