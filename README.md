@@ -41,3 +41,14 @@ python tests/calibration_lean_check.py   # stage 0: lean_check on the rejected d
 Run the check by hand: `python plugins/lean-stack/skills/lean-gate/scripts/lean_check.py [BASE] [--budget N] [--libs] [--json | --summary]`. Exit 1 on hard failures.
 
 Measure sessions: `python plugins/lean-stack/scripts/session_stats.py [--project SUBSTR] [--since YYYY-MM-DD] [--last N] [--json]` prints per session prompts, turns, tokens, subagents by model, skills, compactions and lines written, from `~/.claude/projects` (`--root` to override).
+
+### Benchmark
+
+Stage 2 replays real small commits (`bench/tasks.json`) as agent tasks with and without the plugin and scores by script (hidden tests, prod lines vs the real commit, reuse recall, dups, cost). Needs the benchmark repos next to this one and a reuse index (`reuse_index.py add ...`).
+
+```
+python bench/stage2.py --dry-run --arms with     # applies the real commit instead of the agent: validates the scorer, no tokens
+python bench/stage2.py --task ca-enum-store --arms with,without --runs 1    # real run
+```
+
+A real run needs `claude auth login` first. Options: `--budget USD` per run (default 1.5), `--test-timeout SEC` (default 600), `--keep` keeps the clones. Cost cap: 4 tasks x 2 arms x 1 run x 1.5 USD <= 12 USD worst case, typically far less. Results land in `bench/results/<timestamp>/results.json` (git-ignored).
