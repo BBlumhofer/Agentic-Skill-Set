@@ -195,6 +195,8 @@ Umfang zum Start: 6 Aufgaben × 2 Arme × 2 Läufe = 24 Läufe, alle auf Sonnet.
 
 Warum dieses Paar: Python, Tests laufen schnell, kein Maven/SARL-Build, und es ist dasselbe Muster wie beim gescheiterten Review (Bibliothek in einem anderen Repo als der Nutzer).
 
+**Stand 2026-12-13:** Stufe 1 liegt als Suite unter `plugins/lean-stack/evals/` (10 Trigger-, 10 Beinahe-Fälle, Grader `tool_used: Skill`). Stufe 2 liegt als `bench/stage2.py` mit 4 Aufgaben in `bench/tasks.json` (cd88f44, 715f3a3, dcb7efd aus ca-modul, 98c8a8f aus pyuaadapter). Der Probelauf ohne Agent (`--dry-run` spielt den echten Commit ein) liefert wie erwartet Verhältnis 1,0 und Reuse-Recall 1,0. Der Recall zählt nur spezifische Bibliotheksnamen (snake_case mit Unterstrich oder CamelCase, z. B. `add_monitoring_variable`, `BaseComponent`); die Nenner sind 3, 7, 2 und 2. Versteckte Tests taugen offline nicht: Die venv von ca-modul hat pyuaadapter 4.1.2a4, die alten Commits brauchen eine andere Version, das lokale pyuaadapter-Repo ist von 2024-12. Neuere ca-modul-Commits ändern keine Tests. Bewertet wird deshalb über Zeilenverhältnis, Recall, Dopplungen, Commit-Größen, Kosten und die eigenen Tests des Agenten. Beide Stufen laufen erst mit angemeldeter Kommandozeile (`claude auth login`).
+
 ### Stufe 3: ein Replay in deinem echten Stack (selten, teuer)
 
 - **C#:** `carrier-management-system` hat Commits mit sehr ausführlichen Nachrichten, die schon wie Tickets lesen (`51e0179`, `ba75ebc`, `3f0c9eb`). Gut für Umfang und Schlankheit, weniger für Reuse.
