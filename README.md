@@ -2,13 +2,18 @@
 
 Personal Claude Code marketplace. Plan and rationale: [VORSCHLAG.md](VORSCHLAG.md).
 
-## lean-stack (0.1.0, phase 2)
+## lean-stack (0.1.0, phase 3)
 
 A thin house layer over ponytail and Matt Pocock's skills.
 
 - **Skill `reuse-scan`**: before new code is written, it searches the house libraries across repos (Java, SARL and Python sources, Maven jars) plus the current repo, and records per building block whether something was reused or why it is new.
 - **Skill `lean-gate`**: before push or MR, `scripts/lean_check.py` measures the diff against the branch start (lines per class and budget, copied blocks inside the diff, in the repo and in the libraries, comment ratio, single-use types, config options nobody sets, commit sizes), then the agent fixes or justifies each finding and runs `ponytail-review`.
 - **Skill `commit-slice`**: commit small after each green step, in the convention derived from `git log`; data, code, tests and docs in separate commits; never on main, never push.
+- **Skill `scope-cut`**: after grilling or a spec draft, measures comparable code, tabulates blocks (reuse, estimated prod lines, needed for first use), cuts the rest into an Out-of-scope list and writes `Budget: N prod lines` into the spec; `lean-gate` reads that line.
+- **Skill `lean`** (`/lean <task>`): sizes the task S/M/L and routes to the skills above and, if installed, ponytail and Matt Pocock's skills (grilling, to-tickets, wayfinder, implement, tdd, handoff).
+- **Agents `lean-scout`** (haiku, read-only search) **and `lean-builder`** (sonnet, implements one specified step, commits small, never pushes). Planning, scope-cut and review stay in the main session.
+- **Model sheet `lean-models.md`**: role to model table. A file at `$LEAN_STACK_HOME/models.md` (default `~/.lean-stack/models.md`) replaces it.
+- **Hook `session_router`** (SessionStart): injects about 80 words of routing hints plus the model sheet. Disable with `LEAN_STACK_ROUTER=0` (or `off`, `false`).
 - **Hook `lean_check --hook`** (Stop): prints the one-line summary as a system message when code changed since the branch start. Never blocks, always exits 0.
 - **Hook `git_guard`** (PreToolUse on Bash/PowerShell): blocks force pushes and asks before pushing to `main`/`master` or running `git reset --hard`.
 
