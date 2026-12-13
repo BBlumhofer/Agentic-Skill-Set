@@ -39,3 +39,5 @@ python tests/calibration_lean_check.py   # stage 0: lean_check on the rejected d
 ```
 
 Run the check by hand: `python plugins/lean-stack/skills/lean-gate/scripts/lean_check.py [BASE] [--budget N] [--libs] [--json | --summary]`. Exit 1 on hard failures.
+
+Measure sessions: `python plugins/lean-stack/scripts/session_stats.py [--project SUBSTR] [--since YYYY-MM-DD] [--last N] [--json]` prints per session prompts, turns, tokens, subagents by model, skills, compactions and lines written, from `~/.claude/projects` (`--root` to override).

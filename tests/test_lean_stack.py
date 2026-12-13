@@ -14,6 +14,7 @@ def load(name, path):
 ri = load("reuse_index", ROOT / "skills/reuse-scan/scripts/reuse_index.py")
 guard = load("git_guard", ROOT / "hooks/git_guard.py")
 ROUTER = ROOT / "hooks/session_router.py"
+ss = load("session_stats", ROOT / "scripts/session_stats.py")
 LC_PATH = ROOT / "skills/lean-gate/scripts/lean_check.py"
 lc = load("lean_check", LC_PATH)
 
@@ -357,6 +358,62 @@ class LeanCheckTest(unittest.TestCase):
         (self.d / ".git" / "HEAD").write_text("garbage")
         r = self.cli("--hook", stdin="\x00\xff")
         self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+class SessionStatsTest(unittest.TestCase):
+    def ev(self, kind, **kw):
+        return {"type": kind, "timestamp": "2026-12-01T10:00:00Z", **kw}
+
+    def asst(self, out, *tools, model="claude-opus-4-1"):
+        content = [{"type": "tool_use", "name": n, "input": i} for n, i in tools]
+        usage = {"input_tokens": 1, "output_tokens": out, "cache_read_input_tokens": 100, "cache_creation_input_tokens": 10}
+        return self.ev("assistant", message={"model": model, "usage": usage, "content": content})
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        proj = root / "-repos-alpha"
+        (proj / "s1234567-x" / "subagents").mkdir(parents=True)
+        (root / "-repos-beta").mkdir()
+        user = lambda c, **kw: self.ev("user", message={"content": c}, **kw)
+        lines = [
+            user("do it"), user("<command-name>x</command-name>"), user("meta", isMeta=True),
+            user([{"type": "tool_result", "content": "ok"}]),
+            user("summary", isCompactSummary=True),
+            self.asst(5, ("Skill", {"skill": "lean-gate"}), ("Write", {"content": "a\nb\n"}),
+                      ("Edit", {"new_string": "c\n"})),
+            self.asst(7, ("Agent", {"model": "haiku"}), ("Agent", {}), ("Skill", {"skill": "lean-gate"})),
+        ]
+        (proj / "s1234567-x.jsonl").write_text("\n".join(json.dumps(x) for x in lines), encoding="utf-8")
+        (proj / "s1234567-x" / "subagents" / "agent-1.jsonl").write_text(
+            json.dumps(self.asst(3, model="claude-sonnet-5-5")), encoding="utf-8")
+        (root / "-repos-beta" / "b0000000.jsonl").write_text(json.dumps(user("hi")), encoding="utf-8")
+        self.root = root
+
+    def run_cli(self, *args):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            ss.main(["--root", str(self.root), "--json", *args])
+        return json.loads(out.getvalue())
+
+    def test_counts(self):
+        r = self.run_cli("--project", "alpha")
+        self.assertEqual(len(r), 1)
+        r = r[0]
+        self.assertEqual((r["prompts"], r["turns"], r["compactions"], r["lines"]), (1, 2, 1, 3))
+        self.assertEqual((r["output"], r["cache_read"], r["input"]), (15, 300, 33))
+        self.assertEqual((r["subagents"], r["models"]), (2, {"haiku": 1, "sonnet": 1}))
+        self.assertEqual(r["skills"], {"lean-gate": 2})
+
+    def test_filter_and_table(self):
+        self.assertEqual(len(self.run_cli()), 2)
+        self.assertEqual(self.run_cli("--since", "2027-01-01"), [])
+        out = io.StringIO()
+        with redirect_stdout(out):
+            ss.main(["--root", str(self.root)])
+        self.assertIn("2 (haiku 1, sonnet 1)", out.getvalue())
+        self.assertIn("TOTAL 2 sessions", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
