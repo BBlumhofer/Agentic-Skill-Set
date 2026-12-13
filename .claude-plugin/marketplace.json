@@ -1,11 +1,14 @@
 {
   "name": "agentic-skill-set",
-  "owner": { "name": "Benjamin Blumhofer" },
+  "owner": {
+    "name": "Benjamin Blumhofer"
+  },
+  "description": "Benjamin Blumhofer's agentic skills for lean, reuse-first coding.",
   "plugins": [
     {
       "name": "lean-stack",
       "source": "./plugins/lean-stack",
-      "description": "Thin house layer over ponytail and Matt Pocock's skills: reuse house libraries across repos, guard git pushes."
+      "description": "Thin house layer over ponytail and Matt Pocock's skills: reuse house libraries across repos, cut scope to a line budget, commit small, gate diffs mechanically, model per role, git guard."
     }
   ]
 }
