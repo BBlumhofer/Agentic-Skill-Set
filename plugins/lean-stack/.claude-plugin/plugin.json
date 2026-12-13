@@ -1,6 +1,6 @@
 {
   "name": "lean-stack",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Thin house layer over ponytail and Matt Pocock's skills: reuse house libraries across repos, cut scope to a line budget, commit small, gate diffs mechanically, model per role, git guard.",
   "author": {
     "name": "Benjamin Blumhofer"

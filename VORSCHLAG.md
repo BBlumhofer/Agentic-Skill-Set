@@ -210,6 +210,8 @@ Warum dieses Paar: Python, Tests laufen schnell, kein Maven/SARL-Build, und es i
 
 Summe 245 gegen 219 Prod-Zeilen, Reuse 12/14 gegen 12/14, 1,52 gegen 1,34 USD. **Kein messbarer Vorteil.** Die Tests taugen nicht als Signal (Timeouts über 120 s, Importfehler durch die pyuaadapter-Version). Die Aufgaben prüfen den eigentlichen Fehler auch schlecht: pyuaadapter liegt in der venv, beide Arme finden die API von selbst. Im gescheiterten Review lagen die Bibliotheken in einer anderen GitLab-Gruppe außerhalb des Repos. Konsequenz: Stufe 3 nicht starten. Stattdessen den Stack in echter Arbeit nutzen und mit `session_stats.py` gegen die Carrier-Sessions vergleichen (b4cdeac1: 59 Subagenten, alle Opus). Ein aussagekräftigerer Benchmark bräuchte Aufgaben, deren Bibliothek nicht im Repo oder in der venv liegt, und mehrere Läufe pro Arm.
 
+**Konsequenz (2026-12-13, Version 0.4.0):** Erzwingen statt empfehlen, weniger konkurrierende Anweisungen. `lean_check` blockt jetzt Agenten-Pushes mit harten Überschreitungen (Git-Guard). Entfernt: Router `lean`, SessionStart-Hook, Modell-Sheet und `commit-slice` (Commit-Regeln stehen kurz in `lean-gate` und `lean-builder`, die Größe erzwingt die Push-Schranke). `scope-cut` ist manuell. Übrig bleiben zwei automatische Skills (`reuse-scan`, `lean-gate`), der manuelle `scope-cut` und die Agenten `lean-scout` (Haiku) und `lean-builder` (Sonnet), deren Modell im Frontmatter steht.
+
 ### Stufe 3: ein Replay in deinem echten Stack (selten, teuer)
 
 - **C#:** `carrier-management-system` hat Commits mit sehr ausführlichen Nachrichten, die schon wie Tickets lesen (`51e0179`, `ba75ebc`, `3f0c9eb`). Gut für Umfang und Schlankheit, weniger für Reuse.

@@ -13,7 +13,6 @@ def load(name, path):
 
 ri = load("reuse_index", ROOT / "skills/reuse-scan/scripts/reuse_index.py")
 guard = load("git_guard", ROOT / "hooks/git_guard.py")
-ROUTER = ROOT / "hooks/session_router.py"
 ss = load("session_stats", ROOT / "scripts/session_stats.py")
 LC_PATH = ROOT / "skills/lean-gate/scripts/lean_check.py"
 lc = load("lean_check", LC_PATH)
@@ -142,34 +141,6 @@ class GitGuardTest(unittest.TestCase):
                            capture_output=True, text=True)
         self.assertEqual((r.returncode, r.stdout), (0, ""))
 
-class SessionRouterTest(unittest.TestCase):
-    def run_router(self, **env):
-        e = {k: v for k, v in os.environ.items() if not k.startswith("LEAN_STACK")}
-        e.update(env)
-        return subprocess.run([sys.executable, str(ROUTER)], input="{}", capture_output=True, text=True, env=e)
-
-    def test_output_is_valid_short_context(self):
-        with tempfile.TemporaryDirectory() as home:
-            r = self.run_router(LEAN_STACK_HOME=home, LEAN_STACK_ROUTER="1")
-        out = json.loads(r.stdout)["hookSpecificOutput"]
-        self.assertEqual((r.returncode, out["hookEventName"]), (0, "SessionStart"))
-        self.assertLessEqual(len(out["additionalContext"].split()), 170)
-        self.assertIn("/lean", out["additionalContext"])
-        self.assertIn("lean-scout", out["additionalContext"])
-
-    def test_off_unless_opted_in(self):
-        self.assertEqual((self.run_router().returncode, self.run_router().stdout), (0, ""))
-        for v in ("0", "off", "false", "OFF"):
-            r = self.run_router(LEAN_STACK_ROUTER=v)
-            self.assertEqual((r.returncode, r.stdout), (0, ""), v)
-
-    def test_user_override_replaces_model_sheet(self):
-        with tempfile.TemporaryDirectory() as home:
-            Path(home, "models.md").write_text("Model per role: everything on fable.\n")
-            ctx = json.loads(self.run_router(LEAN_STACK_HOME=home, LEAN_STACK_ROUTER="on").stdout)["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("everything on fable", ctx)
-        self.assertNotIn("lean-scout", ctx)
-
 class StructureTest(unittest.TestCase):
     def frontmatter(self, path):
         head = path.read_text(encoding="utf-8").split("---")
@@ -179,7 +150,7 @@ class StructureTest(unittest.TestCase):
 
     def test_skills(self):
         skills = sorted((ROOT / "skills").glob("*/SKILL.md"))
-        self.assertGreaterEqual(len(skills), 5)
+        self.assertEqual({p.parent.name for p in skills}, {"reuse-scan", "lean-gate", "scope-cut"})
         for p in skills:
             meta, body = self.frontmatter(p)
             self.assertEqual(meta.get("name"), p.parent.name, p)
@@ -194,8 +165,6 @@ class StructureTest(unittest.TestCase):
             self.assertEqual(meta.get("name"), p.stem, p)
             self.assertTrue(meta.get("description") and meta.get("model"), p)
 
-    def test_model_sheet_is_short(self):
-        self.assertLessEqual(len((ROOT / "lean-models.md").read_text().strip().splitlines()), 10)
 
 def block(tag, n=8):
     return "".join(f"        int {tag}{i} = compute(argument{i}) + other{tag}{i};\n" for i in range(n))

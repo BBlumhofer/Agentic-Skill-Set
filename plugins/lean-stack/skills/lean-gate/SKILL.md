@@ -1,53 +1,50 @@
 ---
 name: lean-gate
-description: Measures a branch diff against the lean rules and fixes what it finds, before push or merge request and at the end of an implementation. Use when the user says "lean gate", "before MR", "before push", "vor dem push prüfen", "ist das schlank genug", "zu viel Code?", or when a review complained about missing reuse, duplicated code, too many comments, unused config options or oversized commits.
-compatibility: Needs python 3.9+ and git. The ponytail-review skill and, if installed, Matt Pocock's code-review skill are used for the reading part.
+description: Measures a branch diff against the lean rules and fixes what it finds, before push or merge request and at the end of an implementation; also how to commit small while implementing. Use when the user says "lean gate", "before MR", "before push", "vor dem push prüfen", "ist das schlank genug", "zu viel Code?", "klein committen", when the git guard denied a push, or when a review complained about missing reuse, duplicated code, comments, unused config options or oversized commits.
+compatibility: Needs python 3.9+ and git. Uses the ponytail-review skill and, if installed, the spec check of Matt Pocock's code-review skill.
 ---
 
 # Lean gate
 
-A real review once rejected a delivery for little reuse, copied blocks, 368 comment lines in one class, config options nobody set and two huge commits. Most of that is countable, so a script counts it first and costs no tokens. Reading comes second and only for what a script cannot see.
+A script counts what is countable, at no token cost; reading comes second, only for what it cannot see.
 
 ```
 python "${CLAUDE_SKILL_DIR}/scripts/lean_check.py" [BASE] [--budget N] --libs
 ```
 
-BASE defaults to the branch start. `--libs` also compares against the libraries registered for `reuse-scan`. Add `--json` for the full lists.
+BASE defaults to the branch start. `--libs` also compares with the libraries registered for `reuse-scan`. `--json` gives the full lists.
 
 ## Steps
 
-1. **Run the check.** Take N from a `Budget: N prod lines` line in the spec or ticket if there is one (written by `scope-cut`); without it, leave `--budget` out.
-   Done when you have the summary line and the findings list.
+1. **Run the check.** N comes from a `Budget: N prod lines` line in the spec or ticket, if there is one.
+   Done when you have the summary line and the findings.
 
-2. **Work through every finding.** Prefer deleting or reusing over explaining:
-   - *Duplicate block*: call the code it copies (`file:line` after `<-`) or move both to one helper. A `lib:` hit means the library already has it: use it and delete your copy.
-   - *Budget exceeded / large commit*: find what can go (see step 3); do not split commits at the end, that is what `commit-slice` is for while you work.
-   - *Comment ratio*: delete comments that restate the code; keep the ones that say why.
-   - *Single-use type*: inline it, unless a second user exists in the plan.
-   - *Unset config option*: delete the option and its default, or add it to a config file if it is really needed.
-   Justify a finding you keep in one line (what it is, why it stays).
-   Done when each finding is fixed or has its one-line reason.
+2. **Fix every finding**, deleting or reusing before explaining:
+   - *Duplicate block*: call the code it copies (`file:line` after `<-`). A `lib:` hit means the library has it: use it, delete your copy.
+   - *Budget / large commit*: cut what the first use does not need.
+   - *Comment ratio*: delete comments that restate code; keep the why.
+   - *Single-use type*: inline it unless the plan has a second user.
+   - *Unset config option*: delete it, or set it in a config file if really needed.
+   Keep a finding only with a one-line reason.
 
-3. **Read for what the script misses**, in the same diff:
-   - thin wrappers around library classes (call the library directly);
-   - a canonical helper exists but was bypassed (Grep for the verb in the repo and in `reuse-scan` hits);
-   - files that grew past 1,000 lines.
+3. **Read for what the script misses:** thin wrappers around library classes, a canonical helper that was bypassed, files past 1,000 lines.
 
-4. **Run one reviewer, not three.** Invoke `ponytail-review` on the diff. If Matt Pocock's `code-review` skill is installed, run only its spec-compliance check. Skip the built-in `/code-review`: it overlaps.
+4. **One reviewer:** `ponytail-review` on the diff, plus only the spec check of Pocock's `code-review` if installed.
 
-5. **Re-run the check** after the fixes and report.
-   Done when there is a report with the numbers (before/after summary line), no hard failure is left, and every warning is fixed or justified.
+5. **Re-run and report** the before/after summary line.
+   Done when no hard failure is left and every warning is fixed or has its reason.
+
+## Commit as you go
+
+After each green step, not at the end: data/JSON/resources, code with its tests, and docs in separate commits; one concern each, under about 200 added lines. Take prefix and language from `git log -n 30 --format=%s`. Stage by path; for one file with two concerns, `git apply --cached` a partial patch (interactive `add -p` is unavailable). Never commit on main/master without the user's go, never push for the user.
 
 ## Hard failures (exit 1)
 
-Budget exceeded by more than 20%, any commit adding more than 1,000 prod and test lines (over 400 is a warning), at least one duplicate block of added prod code. Everything else is a warning. The thresholds are constants at the top of the script.
+Budget exceeded by more than 20%, a commit adding over 1,000 prod and test lines (over 400 warns), any duplicate block of added prod code. The git guard runs the same check on every agent `git push` and denies it on a hard failure: fix it here, or tell the user why it stays and let them push.
 
 ## Gotchas
 
-- The Stop hook prints the summary line after each turn when code changed; it never blocks. The git guard runs the same check on every `git push` by the agent and denies the push on a hard failure: fix it here, or explain to the user why it stays and let them push.
-- A branch that merged main in shows main's commits too, so commit sizes and the diff can be inflated. Pass BASE explicitly (`git merge-base HEAD origin/main`) or rebase first.
-- Duplicate detection compares 6 consecutive normalized lines (imports, braces and comments dropped, at least 100 characters). Field lists and getters can match without being worth extracting: justify and move on.
-- Single-use types count word occurrences in prod files. Types used only through reflection, config strings or generated code look unused.
-- Unset config options are found only through `@SerializedName`, `@JsonProperty`, `@JsonAlias` and `@Value` annotations: the name must appear in no config or data file (json, yaml, properties, toml, ini, xml, also under test resources). Options without annotation, set only in code, or in files over 1 MB are not seen or reported wrongly.
-- Commit size counts only added prod and test lines, so cleanup commits that delete a lot pass. Calibrated on the MAS history: the rejected delivery had a 26,995-line commit, ordinary human commits stay under about 1,000.
-- Comment ratio compares added lines with the rest of the repo in the same languages. Javadoc-heavy repos have a high baseline, so the warning needs more than twice the repo ratio and at least 12%.
+- A branch that merged main shows main's commits too: pass BASE (`git merge-base HEAD origin/main`) or rebase.
+- Duplicates are 6 normalized lines of at least 100 characters; field lists can match without being worth extracting.
+- Single-use types and unset options are heuristics (word counts; Gson/Jackson/Spring annotations only). Reflection, generated code or options set in code look wrong.
+- Comment ratio warns only above twice the repo's ratio and at least 12%.

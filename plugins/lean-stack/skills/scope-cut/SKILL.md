@@ -1,5 +1,6 @@
 ---
 name: scope-cut
+disable-model-invocation: true
 description: Cuts a spec down to what the first use needs and sets a prod-line budget, after grilling or a spec draft and before tickets or implementation. Use when the user says "scope cut", "umfang kürzen", "was brauchen wir wirklich", "zu groß", "budget", "was können wir weglassen", or when a spec lists features nobody asked for.
 compatibility: Needs git. Works with reuse-scan; the budget line is read by lean-gate.
 ---

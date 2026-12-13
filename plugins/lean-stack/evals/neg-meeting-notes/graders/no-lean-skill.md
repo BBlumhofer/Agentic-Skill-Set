@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?(?:lean|reuse-scan|scope-cut|lean-gate|commit-slice)"'
+input_match: '"skill"\s*:\s*"(?:[\w-]+:)?(?:reuse-scan|scope-cut|lean-gate)"'
 min: 0
 max: 0
 ---
