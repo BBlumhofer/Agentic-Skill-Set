@@ -1,10 +1,10 @@
 # Agentic-Skill-Set
 
-Personal Claude Code marketplace. How to work with it: [ANLEITUNG.md](ANLEITUNG.md). Plan and rationale: [VORSCHLAG.md](VORSCHLAG.md).
+Personal Claude Code marketplace. How to work with it: [ANLEITUNG.md](ANLEITUNG.md). Which skill to use at which step, on four pages: [cheat sheet (PDF)](docs/lean-stack-cheatsheet.pdf). Plan and rationale: [VORSCHLAG.md](VORSCHLAG.md).
 
 ## lean-stack (0.5.0)
 
-A thin house layer over ponytail and Matt Pocock's skills.
+A thin house layer over ponytail and Matt Pocock's skills. Those are not part of this plugin; they are installed globally in `~/.claude/skills`, and Pocock's `code-review` is installed there as `spec-review` so it does not clash with the built-in `/code-review`.
 
 - **Skill `reuse-scan`**: before new code is written, it searches the house libraries across repos (Java, SARL and Python sources, Maven jars) plus the current repo, and records per building block whether something was reused or why it is new.
 - **Skill `lean-gate`**: before push or MR, `scripts/lean_check.py` measures the diff against the branch start (lines per class and budget, copied blocks inside the diff, in the repo and in the libraries, comment ratio, single-use types, config options nobody sets, commit sizes), then the agent fixes or justifies each finding and runs `ponytail-review`. It also holds the commit-as-you-go rules (separate data, code with tests, docs; under about 200 added lines).
@@ -31,6 +31,20 @@ Register libraries once (the index is shared across repos and lives in `~/.lean-
 ```
 python plugins/lean-stack/skills/reuse-scan/scripts/reuse_index.py add <library repo or jar folder>...
 ```
+
+The plugin is read in place from `plugins/lean-stack`, so after pulling or editing, run `/reload-plugins` or start a new session.
+
+`statechart` needs Java and `tla2tools.jar` in `~/.lean-stack/` (or set `TLA2TOOLS`); `tlc_run.py` checks its sha256.
+
+### Cheat sheet
+
+The source is `docs/cheatsheet.html`. After changing it, rebuild the PDF with Edge from the repo root (PowerShell):
+
+```
+& "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --disable-gpu --user-data-dir="$env:TEMP\edge-pdf" --no-pdf-header-footer --print-to-pdf="$PWD\docs\lean-stack-cheatsheet.pdf" "file:///$($PWD -replace '\\','/')/docs/cheatsheet.html"
+```
+
+Check afterwards that it still has four pages.
 
 ### Tests
 
