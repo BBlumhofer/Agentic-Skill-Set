@@ -39,7 +39,9 @@ class T(unittest.TestCase):
         self.assertEqual([a for a, _ in r["trace"]], ["Init", "Reserve", "Reserve"])
         rows = tlc.changed_vars(r["trace"])
         self.assertEqual(rows[2][2], {"owner": '"a2"'})
-        self.assertIn("S2 --> S3: Reserve", tlc.trace_mermaid(r["trace"]))
+        chart = tlc.trace_mermaid(r["trace"], "invariant Safe violated")
+        self.assertIn('S2 -->|"Reserve"| S3', chart)
+        self.assertIn('X{"invariant Safe violated"}', chart)
         self.assertIn("| 3 | Reserve | owner =", tlc.report_md(r))
 
     def test_deadlock(self):

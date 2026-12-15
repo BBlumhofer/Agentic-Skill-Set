@@ -57,25 +57,37 @@ def changed_vars(trace):
     return rows
 
 
-def trace_mermaid(trace):
-    lines = ["stateDiagram-v2", "    [*] --> S1"]
-    for i, (action, _) in enumerate(trace[1:], 2):
-        lines.append(f"    S{i-1} --> S{i}: {action}")
-    return "\n".join(lines) + "\n"
+def label(text):
+    return '"' + text.replace('"', "'").replace("\\n", "<br/>").replace("\n", "<br/>") + '"'
+
+
+def trace_mermaid(trace, title=""):
+    """Flowchart of the bug path; each node shows the variables that changed, the last one is marked."""
+    out = ["flowchart TD"]
+    rows = changed_vars(trace)
+    for i, action, diff in rows:
+        out.append(f"    S{i}[{label(chr(10).join(f'{k} = {v}' for k, v in diff.items()) or 'no change')}]")
+        if i > 1:
+            out.append(f'    S{i-1} -->|"{action}"| S{i}')
+    if rows and title:
+        out += [f"    S{len(rows)} --- X{{{label(title)}}}", "    style X fill:#f99"]
+    return "\n".join(out) + "\n"
 
 
 def dot_to_mermaid(dot):
-    """Convert TLC dot output to a flowchart, or None when over MAX_GRAPH states."""
-    nodes = {}
-    for m in re.finditer(r'^\s*(-?\d+)\s*\[label="(.*?)"', dot, re.M):
-        nodes[m.group(1)] = len(nodes)
+    """Convert TLC dot output to a flowchart with state labels, or None when over MAX_GRAPH states."""
+    nodes = re.findall(r'^\s*(-?\d+)\s*\[label="((?:[^"\\]|\\.)*)"', dot, re.M)
     if len(nodes) > MAX_GRAPH:
         return None
-    ids = lambda n: "N" + str(nodes.setdefault(n, len(nodes)))
+    ids = {}
     out = ["flowchart TD"]
+    for n, lab in nodes:
+        ids[n] = f"N{len(ids)}"
+        text = lab.replace('\\"', '"').replace("/\\\\ ", "")
+        out.append(f"    {ids[n]}[{label(text)}]")
     for m in re.finditer(r'^\s*(-?\d+)\s*->\s*(-?\d+)(?:\s*\[label="(.*?)")?', dot, re.M):
-        lab = (m.group(3) or "").replace('"', "'")
-        out.append(f'    {ids(m.group(1))} -->|"{lab}"| {ids(m.group(2))}' if lab else f"    {ids(m.group(1))} --> {ids(m.group(2))}")
+        a, b = (ids.setdefault(x, f"N{len(ids)}") for x in m.group(1, 2))
+        out.append(f'    {a} -->|"{m.group(3)}"| {b}' if m.group(3) else f"    {a} --> {b}")
     return "\n".join(out) + "\n"
 
 
@@ -128,7 +140,7 @@ def main(argv=None):
         res["result"] = "error"
     (out / "report.md").write_text(report_md(res), encoding="utf-8")
     if res["trace"]:
-        (out / "chart.mmd").write_text(trace_mermaid(res["trace"]), encoding="utf-8")
+        (out / "chart.mmd").write_text(trace_mermaid(res["trace"], report_md(res).splitlines()[0][len("# TLC result: "):]), encoding="utf-8")
     elif a.graph and res["result"] == "ok" and (out / "graph.dot").is_file():
         chart = dot_to_mermaid((out / "graph.dot").read_text(encoding="utf-8"))
         (out / "chart.mmd").write_text(chart or f"%% too big: more than {MAX_GRAPH} states\n", encoding="utf-8")
