@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>lean-stack Cheat Sheet</title>
+<style>
+  @page { size: A4 landscape; margin: 9mm 10mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 8.5pt; line-height: 1.3; color: #1d2433; margin: 0; }
+  .page { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 12mm auto; align-items: start; column-gap: 5mm; row-gap: 3mm; break-after: page; break-inside: avoid; }
+  .page:last-child { break-after: auto; }
+  header { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; border-bottom: 2px solid #1d2433; padding-bottom: 1.5mm; height: 11mm; }
+  header h1 { font-size: 16pt; margin: 0; letter-spacing: -0.2px; }
+  header .meta { font-size: 8pt; color: #5b6475; }
+  .col { display: flex; flex-direction: column; gap: 3mm; }
+  section { border: 1px solid #d5dae3; border-radius: 2mm; padding: 2.2mm 2.6mm; break-inside: avoid; }
+  h2 { font-size: 9.6pt; margin: 0 0 1.4mm; display: flex; align-items: center; gap: 1.6mm; }
+  h2 .tag { font-size: 6.8pt; font-weight: 600; padding: 0.3mm 1.4mm; border-radius: 1mm; color: #fff; }
+  .auto .tag { background: #2e7d4f; } .auto { border-left: 3px solid #2e7d4f; }
+  .man .tag { background: #2f5fa7; } .man { border-left: 3px solid #2f5fa7; }
+  .cost .tag { background: #c46a12; } .cost { border-left: 3px solid #c46a12; }
+  .hook .tag { background: #5b6475; } .hook { border-left: 3px solid #5b6475; }
+  .flow .tag { background: #1d2433; } .flow { border-left: 3px solid #1d2433; }
+  .wf .tag { background: #0f7c86; } .wf { border-left: 3px solid #0f7c86; }
+  .wf ol { padding-left: 4.4mm; } .wf li { margin: 0.5mm 0; }
+  .when { color: #5b6475; font-size: 7.8pt; margin: 0 0 1mm; }
+  .page.two { grid-template-columns: 1fr 1fr; }
+  .wt td { padding: 0.8mm 1mm; vertical-align: top; }
+  .wt td:first-child { white-space: nowrap; font-weight: 600; color: #0f7c86; width: 15mm; }
+  .wt td:nth-child(3) { white-space: nowrap; width: 1%; }
+  .wt td:nth-child(4) { color: #3d4658; font-size: 7.9pt; }
+  .wt th { border-bottom: 1px solid #d5dae3; }
+  .sk { display: inline-block; font-family: Consolas, monospace; font-size: 7.8pt; padding: 0.2mm 1.2mm; border-radius: 1mm; border: 1px solid; white-space: nowrap; }
+  .sk.a { color: #1f6b41; border-color: #9fd0b3; background: #eaf6ef; }
+  .sk.m { color: #24508f; border-color: #a9c1e6; background: #edf3fc; }
+  .sk.c { color: #9a520b; border-color: #e7bf94; background: #fdf3e8; }
+  .sk.p { color: #6a3d9a; border-color: #cdb5e8; background: #f5effc; }
+  .sk.g { color: #0f6a73; border-color: #9ed3d8; background: #e9f7f8; }
+  .sk.n { color: #5b6475; border-color: #d5dae3; background: #f6f7f9; font-family: inherit; }
+  .legend { display: flex; gap: 2mm; align-items: center; font-size: 7.6pt; color: #5b6475; }
+  .opt { color: #5b6475; font-weight: 400; font-size: 7.4pt; display: block; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8pt; background: #eef1f6; white-space: nowrap; padding: 0 0.8mm; border-radius: 0.6mm; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; vertical-align: top; padding: 0.7mm 1mm; border-bottom: 1px solid #edf0f5; }
+  th { font-size: 7.4pt; color: #5b6475; font-weight: 600; }
+  td:first-child { white-space: nowrap; font-weight: 600; }
+  ol, ul { margin: 0; padding-left: 4.2mm; }
+  li { margin: 0.4mm 0; }
+  .size { font-weight: 700; display: inline-block; min-width: 5mm; }
+  .note { color: #5b6475; font-size: 7.6pt; margin-top: 1mm; }
+  .say { font-style: italic; color: #2f3a4f; }
+</style>
+</head>
+<body>
+
+<!-- Seite 1: Workflows I -->
+<div class="page two">
+  <header><h1>Workflows I: Bauen</h1><span class="legend"><span class="sk a">automatisch</span><span class="sk m">manuell</span><span class="sk c">mit Kostenabfrage</span><span class="sk p">Pocock</span><span class="sk g">Agent</span><span class="sk n">ohne Skill</span></span></header>
+  <div class="col">
+    <section class="wf">
+      <h2><span class="tag">WORKFLOW</span> Neues Repo</h2>
+      <table class="wt">
+        <tr><th>Phase</th><th>Du sagst oder tust</th><th>Skill</th><th>Ergebnis</th></tr>
+        <tr><td>Klären</td><td><span class="say">„Grill mich zum neuen Repo für …“</span></td><td><span class="sk p">grilling</span></td><td>geklärte Entscheidungen</td></tr>
+        <tr><td>Klären</td><td><span class="say">„Mach daraus eine Spec“</span></td><td><span class="sk p">to-spec</span></td><td>Spec-Datei</td></tr>
+        <tr><td>Planen</td><td><span class="say">„Was gibt es dafür schon in unseren Bibliotheken?“</span></td><td><span class="sk a">reuse-scan</span></td><td>Baustein → Bibliothek oder „neu, weil …“</td></tr>
+        <tr><td>Planen</td><td><code>/lean-stack:scope-cut</code></td><td><span class="sk m">scope-cut</span></td><td>Out-of-scope-Liste, <code>Budget: N prod lines</code></td></tr>
+        <tr><td>Bauen</td><td>Repo anlegen, Spec hinein: <span class="say">„Gerüst und CI wie in &lt;Repo&gt;“</span></td><td><span class="sk n">Hauptsession</span></td><td>Gerüst, CI, kurze <code>CLAUDE.md</code></td></tr>
+        <tr><td>Bauen</td><td><span class="say">„Setz Schritt 1 der Spec mit lean-builder um“</span>, je Schritt</td><td><span class="sk g">lean-builder</span></td><td>kleine Commits auf dem Branch</td></tr>
+        <tr><td>Prüfen</td><td>sobald es startet: <code>/lean-stack:create-verification</code></td><td><span class="sk m">create-verification</span></td><td><code>verify</code>-Skill im Repo</td></tr>
+        <tr><td>Abgeben</td><td><span class="say">„lean gate“</span>, dann Workflow MR</td><td><span class="sk a">lean-gate</span></td><td>Befunde behoben</td></tr>
+      </table>
+    </section>
+    <section class="wf">
+      <h2><span class="tag">WORKFLOW</span> Bugfix</h2>
+      <table class="wt">
+        <tr><th>Phase</th><th>Du sagst oder tust</th><th>Skill</th><th>Ergebnis</th></tr>
+        <tr><td>Zeigen</td><td><span class="say">„Schreib erst einen Test, der den Fehler zeigt“</span></td><td><span class="sk p">tdd</span> <span class="sk a">ponytail</span></td><td>roter Test</td></tr>
+        <tr><td>Verstehen</td><td><span class="say">„Warum ist das so? War das Absicht?“</span></td><td><span class="sk a">why</span></td><td>Grund mit Commit</td></tr>
+        <tr><td>Verstehen<span class="opt">Ablauf, Timing</span></td><td><code>/lean-stack:statechart</code></td><td><span class="sk m">statechart</span></td><td>Fehlerpfad → wird Test</td></tr>
+        <tr><td>Bauen</td><td><span class="say">„Behebe die Ursache, kleinste Änderung“</span></td><td><span class="sk a">ponytail</span></td><td>Fix, Test grün</td></tr>
+        <tr><td>Prüfen<span class="opt">Wire-Format, Bibliothek</span></td><td><code>/lean-stack:blast-radius</code></td><td><span class="sk m">blast-radius</span></td><td>wer sonst betroffen ist</td></tr>
+        <tr><td>Abgeben</td><td><span class="say">„lean gate“</span></td><td><span class="sk a">lean-gate</span></td><td>Befunde behoben</td></tr>
+        <tr><td>Nachsorge<span class="opt">2. Mal gleich</span></td><td><code>/lean-stack:correct</code></td><td><span class="sk m">correct</span></td><td>Check oder Test gegen Wiederholung</td></tr>
+      </table>
+    </section>
+  </div>
+  <div class="col">
+    <section class="wf">
+      <h2><span class="tag">WORKFLOW</span> Neues Feature</h2>
+      <table class="wt">
+        <tr><th>Phase</th><th>Du sagst oder tust</th><th>Skill</th><th>Ergebnis</th></tr>
+        <tr><td>Verstehen</td><td><span class="say">„Warum ist &lt;Stelle&gt; so gebaut?“</span></td><td><span class="sk a">why</span></td><td>Gründe mit Commit-Belegen</td></tr>
+        <tr><td>Klären</td><td><span class="say">„Grill mich zum Feature …“</span></td><td><span class="sk p">grilling</span></td><td>Entscheidungen</td></tr>
+        <tr><td>Planen</td><td><span class="say">„Was können wir wiederverwenden?“</span></td><td><span class="sk a">reuse-scan</span></td><td>Reuse-Tabelle</td></tr>
+        <tr><td>Planen</td><td><code>/lean-stack:scope-cut</code></td><td><span class="sk m">scope-cut</span></td><td>Budget in der Spec</td></tr>
+        <tr><td>Planen<span class="opt">bei Protokoll</span></td><td><code>/lean-stack:statechart</code></td><td><span class="sk m">statechart</span></td><td>geprüfte Regeln, Diagramm</td></tr>
+        <tr><td>Bauen</td><td><span class="say">„Setz Schritt N mit lean-builder um“</span></td><td><span class="sk g">lean-builder</span></td><td>ein Commit je Schritt</td></tr>
+        <tr><td>Prüfen<span class="opt">geteilter Code</span></td><td><code>/lean-stack:blast-radius</code></td><td><span class="sk m">blast-radius</span></td><td>Risiken mit Beleg</td></tr>
+        <tr><td>Abgeben</td><td><span class="say">„lean gate“</span>, dann Workflow MR</td><td><span class="sk a">lean-gate</span></td><td>Befunde behoben</td></tr>
+      </table>
+    </section>
+    <section class="wf">
+      <h2><span class="tag">WORKFLOW</span> Feature anpassen oder erweitern</h2>
+      <table class="wt">
+        <tr><th>Phase</th><th>Du sagst oder tust</th><th>Skill</th><th>Ergebnis</th></tr>
+        <tr><td>Verstehen</td><td><span class="say">„Warum ist &lt;Feature&gt; so gebaut?“</span></td><td><span class="sk a">why</span></td><td>Gründe, die bleiben müssen</td></tr>
+        <tr><td>Planen</td><td><span class="say">„Was gibt es schon für das, was dazukommt?“</span></td><td><span class="sk a">reuse-scan</span></td><td>Reuse-Tabelle</td></tr>
+        <tr><td>Planen<span class="opt">mehr als ein Fix</span></td><td><code>/lean-stack:scope-cut</code> <span class="say">„nur das Delta“</span></td><td><span class="sk m">scope-cut</span></td><td>Budget fürs Delta</td></tr>
+        <tr><td>Bauen</td><td><span class="say">„Erst Altes entfernen, dann Neues; keine Kompatibilitätsschicht“</span></td><td><span class="sk g">lean-builder</span></td><td>kleine Commits</td></tr>
+        <tr><td>Prüfen</td><td><code>/lean-stack:blast-radius</code></td><td><span class="sk m">blast-radius</span></td><td>Aufrufer, Node-IDs, idShorts</td></tr>
+        <tr><td>Prüfen<span class="opt">Prüf-Skill da</span></td><td><code>/lean-stack:model-check</code></td><td><span class="sk m">model-check</span></td><td>in sync / Bug</td></tr>
+        <tr><td>Abgeben</td><td><span class="say">„lean gate“</span></td><td><span class="sk a">lean-gate</span></td><td>Befunde behoben</td></tr>
+      </table>
+    </section>
+  </div>
+</div>
+
+<!-- Seite 2: Workflows II -->
+<div class="page two">
+  <header><h1>Workflows II: Abgeben, Verstehen, Entscheiden</h1><span class="legend"><span class="sk a">automatisch</span><span class="sk m">manuell</span><span class="sk c">mit Kostenabfrage</span><span class="sk p">Pocock</span><span class="sk g">Agent</span><span class="sk n">ohne Skill</span></span></header>
+  <div class="col">
+    <section class="wf">
+      <h2><span class="tag">WORKFLOW</span> MR fertig machen</h2>
+      <table class="wt">
+        <tr><th>Phase</th><th>Du sagst oder tust</th><th>Skill</th><th>Ergebnis</th></tr>
+        <tr><td>Prüfen</td><td><span class="say">„lean gate“</span></td><td><span class="sk a">lean-gate</span> <span class="sk a">ponytail-review</span></td><td>gemessen, behoben, reviewt</td></tr>
+        <tr><td>Prüfen<span class="opt">kritisch</span></td><td><code>/lean-stack:interrogate</code></td><td><span class="sk c">interrogate</span></td><td>nur belegte Befunde</td></tr>
+        <tr><td>Abgeben</td><td><code>/lean-stack:make-mr-easy-to-review</code></td><td><span class="sk m">make-mr-easy-to-review</span></td><td>Commits geordnet, Beschreibung</td></tr>
+        <tr><td>Abgeben</td><td>du: <code>git push</code>, MR öffnen</td><td><span class="sk n">du</span></td><td>MR</td></tr>
+        <tr><td>Nachsorge</td><td><code>/lean-stack:babysit-mr</code></td><td><span class="sk m">babysit-mr</span></td><td>Pipeline grün; fragt vor jedem Push</td></tr>
+        <tr><td>Abgeben</td><td>du: mergen</td><td><span class="sk n">du</span></td><td></td></tr>
+      </table>
+    </section>
+    <section class="wf">
+      <h2><span class="tag">WORKFLOW</span> Refactoring und Aufräumen</h2>
+      <table class="wt">
+        <tr><th>Phase</th><th>Du sagst oder tust</th><th>Skill</th><th>Ergebnis</th></tr>
+        <tr><td>Abgrenzen</td><td><span class="say">„Was macht &lt;Paket&gt; heute, und wer ruft es auf?“</span></td><td><span class="sk g">lean-scout</span> <span class="sk m">blast-radius</span></td><td>Verhalten, das bleiben muss</td></tr>
+        <tr><td>Absichern</td><td><span class="say">„Schreib Charakterisierungstests: halte fest, was der Code heute tut, auch wenn es falsch wirkt“</span></td><td><span class="sk g">lean-builder</span></td><td>Tests auf den Ist-Stand, Auffälligkeiten als Liste</td></tr>
+        <tr><td>Absichern<span class="opt">wenn startbar</span></td><td><code>/lean-stack:create-verification</code></td><td><span class="sk m">create-verification</span></td><td>End-to-end-Netz über OPC UA</td></tr>
+        <tr><td>Finden</td><td><span class="say">„lean gate“</span></td><td><span class="sk a">lean-gate</span></td><td>Dopplungen, große Klassen</td></tr>
+        <tr><td>Ersetzen</td><td><span class="say">„Gibt es dafür eine Bibliotheksfunktion?“</span></td><td><span class="sk a">reuse-scan</span></td><td>Fundstelle statt Eigenbau</td></tr>
+        <tr><td>Bauen<span class="opt">viele unabhängige Teile</span></td><td><code>/lean-stack:swarm</code></td><td><span class="sk c">swarm</span></td><td>ein Bericht, SHAs je Teil</td></tr>
+        <tr><td>Abgeben</td><td><code>/lean-stack:make-mr-easy-to-review</code></td><td><span class="sk m">make-mr-easy-to-review</span></td><td>Verschiebungen in eigenen Commits</td></tr>
+      </table>
+      <p class="note">Du schreibst keine Tests selbst: der Agent hält das heutige Verhalten fest, du prüfst nur die Liste der Auffälligkeiten. Erst wenn alles grün ist, wird umgebaut; ein Test, der danach rot wird, zeigt eine Verhaltensänderung.</p>
+    </section>
+  </div>
+  <div class="col">
+    <section class="wf">
+      <h2><span class="tag">WORKFLOW</span> Fremden Code verstehen</h2>
+      <table class="wt">
+        <tr><th>Phase</th><th>Du sagst oder tust</th><th>Skill</th><th>Ergebnis</th></tr>
+        <tr><td>Finden</td><td><span class="say">„Lass lean-scout suchen, wo …“</span></td><td><span class="sk g">lean-scout</span></td><td>Pfade, Signaturen</td></tr>
+        <tr><td>Verstehen</td><td><span class="say">„Warum ist das so?“</span></td><td><span class="sk a">why</span></td><td>Gründe mit Belegen</td></tr>
+        <tr><td>Zeichnen</td><td><code>/lean-stack:statechart</code> mit <code>--graph</code></td><td><span class="sk m">statechart</span></td><td>Ablaufdiagramm</td></tr>
+      </table>
+    </section>
+    <section class="wf">
+      <h2><span class="tag">WORKFLOW</span> Entwurf entscheiden</h2>
+      <table class="wt">
+        <tr><th>Phase</th><th>Du sagst oder tust</th><th>Skill</th><th>Ergebnis</th></tr>
+        <tr><td>Klären</td><td>Optionen und Kriterien aufschreiben</td><td><span class="sk n">Hauptsession</span></td><td>Rubrik</td></tr>
+        <tr><td>Vergleichen</td><td><code>/lean-stack:arena</code></td><td><span class="sk c">arena</span></td><td>Gewinner plus übernommene Ideen, verifiziert</td></tr>
+        <tr><td>Festhalten</td><td>Grund in Commit oder Spec</td><td><span class="sk n">du</span></td><td><code>why</code> findet ihn später</td></tr>
+      </table>
+    </section>
+    <section class="wf">
+      <h2><span class="tag">WORKFLOW</span> Langer Lauf ohne Aufsicht</h2>
+      <table class="wt">
+        <tr><th>Phase</th><th>Du sagst oder tust</th><th>Skill</th><th>Ergebnis</th></tr>
+        <tr><td>Planen</td><td><code>/lean-stack:scope-cut</code></td><td><span class="sk m">scope-cut</span></td><td>Budget</td></tr>
+        <tr><td>Bauen</td><td><code>/lean-stack:show-me-your-work</code>, dann <span class="say">„setz Schritte 1–5 mit lean-builder um“</span></td><td><span class="sk m">show-me-your-work</span> <span class="sk g">lean-builder</span></td><td>Log in <code>.audit/</code></td></tr>
+        <tr><td>Prüfen</td><td>Abschnitt „Attention“ lesen, dann <span class="say">„lean gate“</span></td><td><span class="sk a">lean-gate</span></td><td>geprüfte Entscheidungen</td></tr>
+      </table>
+    </section>
+  </div>
+</div>
+
+<!-- Seite 3: Grundlagen -->
+<div class="page">
+  <header><h1>lean-stack Cheat Sheet: Grundlagen</h1><span class="meta">lean-stack 0.5.0 · ponytail · humanizer · Pocock-Skills · Stand Dezember 2026</span></header>
+
+  <div class="col">
+    <section class="flow">
+      <h2><span class="tag">GRÖSSE</span> schätzt du selbst</h2>
+      <table>
+        <tr><td>S</td><td>Fix unter ~100 Zeilen: direkt umsetzen, vor dem Push <span class="say">„lean gate“</span></td></tr>
+        <tr><td>M</td><td>Feature in einer Session: <code>reuse-scan</code> → <code>scope-cut</code> → <code>lean-builder</code> → <code>lean-gate</code></td></tr>
+        <tr><td>L</td><td>Mehrere Sessions: <code>wayfinder</code> / <code>to-tickets</code>, pro Ticket frische Session mit <code>handoff</code></td></tr>
+      </table>
+      <p class="note">Pocock-Skills (<code>grilling</code>, <code>to-spec</code>, <code>tdd</code>, <code>handoff</code> …) sind global installiert; ihr Review heißt <code>spec-review</code>.</p>
+    </section>
+
+    <section class="flow">
+      <h2><span class="tag">COMMITS</span> Klein und getrennt</h2>
+      <ul>
+        <li>Daten, Code mit Tests, Doku je eigener Commit</li>
+        <li>unter ~200 neuen Zeilen pro Commit; über 400 warnt, über 1.000 blockt den Agenten-Push</li>
+        <li>Präfix und Sprache wie im <code>git log</code> des Repos</li>
+        <li>nie auf <code>main</code>, nie Force-Push, Push nur auf dein Ja</li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="auto">
+      <h2><span class="tag">AUTOMATISCH</span> Diese Skills starten von selbst</h2>
+      <table>
+        <tr><td><code>reuse-scan</code></td><td>Vor neuem Code: sucht in den Hausbibliotheken (Java, SARL, Python, Maven-Jars) und im Repo. <span class="say">„gibt es das schon?“</span></td></tr>
+        <tr><td><code>lean-gate</code></td><td>Vor Push/MR: Zeilen pro Klasse, Budget, Dopplungen, Kommentare, Optionen, Commitgrößen. <span class="say">„lean gate“, „zu viel Code?“</span></td></tr>
+        <tr><td><code>why</code></td><td>Warum ist Code so? Aus <code>git log -S/-L</code>, <code>blame</code> und MR-Diskussionen, mit Belegen. <span class="say">„warum ist das so?“</span></td></tr>
+        <tr><td><code>ponytail</code></td><td>Kleinste Änderung, die die Aufgabe ganz löst</td></tr>
+        <tr><td><code>ponytail-review</code></td><td>Qualitätsreview der Änderung</td></tr>
+        <tr><td><code>humanizer</code></td><td>Texte entschlacken; läuft als Subagent: Text oder Datei mitgeben</td></tr>
+      </table>
+    </section>
+
+    <section class="flow">
+      <h2><span class="tag">MODELLE</span> Wer läuft worauf</h2>
+      <table>
+        <tr><td>Hauptsession</td><td>Planung, Grilling, scope-cut, Review: Opus</td></tr>
+        <tr><td><code>lean-scout</code></td><td>Haiku: suchen, Inventur, Index-Abfragen, ändert nie</td></tr>
+        <tr><td><code>lean-builder</code></td><td>Sonnet: einen beschriebenen Schritt umsetzen, testen, klein committen</td></tr>
+        <tr><td>andere Subagenten</td><td>Sonnet (<code>CLAUDE_CODE_SUBAGENT_MODEL</code>)</td></tr>
+      </table>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="hook">
+      <h2><span class="tag">HOOKS</span> Läuft immer mit</h2>
+      <table>
+        <tr><td>Force-Push</td><td>wird immer abgelehnt</td></tr>
+        <tr><td>Push auf main, <code>reset --hard</code></td><td>Claude Code fragt dich vorher</td></tr>
+        <tr><td>Push-Schranke</td><td>Agenten-Push mit harten Befunden wird abgelehnt: Dopplungen, Commit über 1.000 Zeilen, Budget über +20&nbsp;%. Dann <span class="say">„lean gate“</span>. Deine Terminal-Pushes prüft sie nicht.</td></tr>
+        <tr><td>Stop-Hook</td><td>nach Codeänderung eine Zeile <code>lean_check: … OK/WARN/FAIL</code>, blockiert nie</td></tr>
+      </table>
+      <p class="note">Schranke aus: <code>LEAN_STACK_PUSH_GATE=0</code> im <code>env</code>-Block von <code>~/.claude/settings.json</code></p>
+    </section>
+
+    <section class="flow">
+      <h2><span class="tag">WENN ES HAKT</span></h2>
+      <ul>
+        <li><b>Agent darf nicht pushen:</b> <span class="say">„lean gate“</span> oder selbst pushen</li>
+        <li><b>humanizer ohne Text:</b> Text/Pfad mitgeben oder <code>context: fork</code> entfernen</li>
+        <li><b>reuse-scan findet nichts:</b> Vokabular der Bibliothek nutzen (<span class="say">bid, offer, submodel element collection</span>); <code>reuse_index.py list</code></li>
+        <li><b>Pocock-Review gesucht:</b> heißt <code>spec-review</code> (<code>/code-review</code> ist der eingebaute von Claude Code)</li>
+        <li><b>GitLab-Skills ohne Zugriff:</b> GitLab-Plugin mit <code>/mcp</code> anmelden</li>
+        <li><b>Plugin geändert:</b> neue Session oder <code>/reload-plugins</code></li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<!-- Seite 4: Manuelle Skills -->
+<div class="page">
+  <header><h1>lean-stack Cheat Sheet: Manuelle Skills</h1><span class="meta">Aufruf: <code>/lean-stack:&lt;name&gt;</code> · kosten bis dahin keinen Kontext</span></header>
+
+  <div class="col">
+    <section class="man">
+      <h2><span class="tag">PLANEN</span></h2>
+      <table>
+        <tr><td><code>scope-cut</code></td><td>Nach Spec-Entwurf: Bausteine tabellieren, Rest auf „Out of scope“, Budgetzeile in die Spec</td></tr>
+        <tr><td><code>show-me-your-work</code></td><td>Lange Läufe ohne Aufsicht: Entscheidungslog unter <code>.audit/&lt;task&gt;.tsv</code>, am Ende Abschnitt „Attention“</td></tr>
+      </table>
+    </section>
+
+    <section class="man">
+      <h2><span class="tag">VERIFIZIEREN</span> Protokolle und Abläufe</h2>
+      <table>
+        <tr><td><code>statechart</code></td><td>Kann es hängen oder doppelt vergeben? TLA+-Spezifikation aus den Regeln, TLC-Lauf, kürzester Fehlerpfad, Mermaid-Diagramm für Obsidian</td></tr>
+        <tr><td><code>model-check</code></td><td>Protokoll dauerhaft absichern: legt Prüf-Skill im Repo an; nach Codeänderung abgleichen (in sync / updated / bug / blocked)</td></tr>
+        <tr><td><code>create-verification</code></td><td>Erzeugt einen <code>verify</code>-Skill fürs Repo: starten, steuern (OPC UA), Belege sichern, aufräumen</td></tr>
+      </table>
+      <p class="note"><code>tlc_run.py SPEC.tla --config SPEC.cfg --out DIR [--graph]</code> · Exit 0 ok · 1 Verstoß · 2 Setup · Jar: <code>~\.lean-stack\tla2tools.jar</code> 1.7.4</p>
+    </section>
+
+  </div>
+
+  <div class="col">
+    <section class="cost">
+      <h2><span class="tag">MIT KOSTENABFRAGE</span> Mehrere Läufe</h2>
+      <p class="note" style="margin:0 0 1mm">Zeigen zuerst Agenten, Modelle und grobe Kosten und warten auf dein Ja. Grob: Opus/Fable 1–4&nbsp;$, Sonnet 0,3–1&nbsp;$, Haiku unter 0,2&nbsp;$ pro Lauf.</p>
+      <table>
+        <tr><td><code>interrogate</code></td><td>Kritische Änderung: 3 Prüfer (Opus, Sonnet, Haiku) in eigenen Worktrees; nur Befunde mit belegendem Lauf zählen; behebt nichts</td></tr>
+        <tr><td><code>arena</code></td><td>Wichtige Entwurfsentscheidung: Kandidaten (Opus, Sonnet), Richter Fable, Basis wählen, 1–2 Ideen übernehmen, verifizieren</td></tr>
+        <tr><td><code>swarm</code></td><td>Unabhängige Teilaufgaben parallel (Sonnet), keine gemeinsamen Dateien, ein Bericht mit SHAs</td></tr>
+      </table>
+    </section>
+
+    <section class="man">
+      <h2><span class="tag">AUSWIRKUNG</span></h2>
+      <table>
+        <tr><td><code>blast-radius</code></td><td>Was bricht außerhalb des Diffs? Aufrufer in Nachbar-Repos, gepinnte Versionen, Node-IDs, idShorts, Nachrichtenfelder, Timing. Sicherheitsfakt per Lauf belegen</td></tr>
+      </table>
+    </section>
+
+    <section class="man">
+      <h2><span class="tag">LERNEN</span></h2>
+      <table>
+        <tr><td><code>correct</code></td><td>Derselbe Fehler zweimal? Höchste Ebene, die wirkt: API → Typ/Lint/Check → Test → CLAUDE.md. Check muss am alten Fehler scheitern</td></tr>
+      </table>
+    </section>
+
+  </div>
+
+  <div class="col">
+    <section class="man">
+      <h2><span class="tag">GITLAB UND GIT</span></h2>
+      <table>
+        <tr><td><code>babysit-mr</code></td><td>MR grün machen: Konflikte (Merge, nie Rebase), Pipeline, Kommentare; zeigt Commits und fragt vor jedem Push; max. 3 Runden; merged nie</td></tr>
+        <tr><td><code>make-mr-easy-to-review</code></td><td>Commits ordnen (Daten, Logik, Verdrahtung, Tests, Doku), Baum bleibt gleich, Beschreibung: TL;DR, Risiko, Einstieg, Out of scope</td></tr>
+        <tr><td><code>fix-merge-conflicts</code></td><td>Minimale Auflösung, Lockfiles neu erzeugen, bauen, testen; fragt bei Produktentscheidungen</td></tr>
+      </table>
+      <p class="note">Zugriff: GitLab-Plugin (einmal <code>/mcp</code>), sonst <code>glab</code>. Nie Tokens aus Dateien.</p>
+    </section>
+
+    <section class="flow">
+      <h2><span class="tag">PFLEGE</span></h2>
+      <table>
+        <tr><td>Bibliothek geändert</td><td><code>reuse_index.py build</code></td></tr>
+        <tr><td>Neue Bibliothek</td><td><code>reuse_index.py add &lt;Pfad&gt;</code></td></tr>
+        <tr><td>Spart es etwas?</td><td><code>session_stats.py --last 10</code></td></tr>
+        <tr><td>Nach Updates</td><td><code>disable-model-invocation</code> bei ponytail-audit/-debt/-help und <code>context: fork</code> bei humanizer prüfen</td></tr>
+      </table>
+      <p class="note">Repo: <code>source\repos\Agentic-Skill-Set</code> · Details: ANLEITUNG.md · Herkunft der pstack-Skills: THIRD_PARTY.md (MIT)</p>
+    </section>
+  </div>
+</div>
+
+</body>
+</html>
