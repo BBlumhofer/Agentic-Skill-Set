@@ -90,7 +90,7 @@ Alle starten nur, wenn du sie aufrufst (`/lean-stack:<name>`), und kosten bis da
 
 ## Wenn etwas hakt
 
-- **Der Agent darf nicht pushen:** Die Push-Schranke hat angeschlagen. „lean gate“ sagen, oder selbst pushen, wenn die Befunde bleiben sollen. Ganz abschalten: `LEAN_STACK_PUSH_GATE=0` in den `env`-Block von `~/.claude/settings.json`.
+- **Der Agent darf nicht pushen:** Die Push-Schranke hat angeschlagen. „lean gate“ sagen, oder selbst pushen, wenn die Befunde bleiben sollen. Ganz abschalten: `LEAN_STACK_PUSH_GATE=0` in den `env`-Block von `~/.claude/settings.json`. Zählt sie fremde Commits mit, weil der Branch auf einem anderen Branch als `main` aufsetzt: einmal `git branch -u origin/<MR-Ziel>` setzen, dann misst sie ab dort.
 - **humanizer findet keinen Text:** Als Subagent sieht er den Chat nicht. Text oder Dateipfad mitgeben, oder `context: fork` in seiner `SKILL.md` wieder entfernen.
 - **`reuse-scan` findet nichts:** Mit dem Vokabular der Bibliothek noch einmal fragen, also „bid, offer“ statt „Preis“, „submodel element collection“ statt „Liste“. Prüfen, ob die Bibliothek registriert ist (`reuse_index.py list`).
 - **Pocock-Skills, ponytail oder humanizer aktualisieren:** die neue Version nach `plugins/lean-stack/skills/<name>` kopieren. Pococks `code-review` dort als `spec-review` ablegen, denn der Name ist in Claude Code schon vergeben. Danach `/<name>` in den Texten zu `/lean-stack:<name>` machen und die Tests laufen lassen. Nicht mehr nach `~/.claude/skills` kopieren, sonst taucht jeder Skill doppelt auf. Die alten globalen Kopien liegen in `~/.claude/skills-backup-2026-12-15`.

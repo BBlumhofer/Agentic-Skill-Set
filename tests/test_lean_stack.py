@@ -230,6 +230,17 @@ class LeanCheckTest(unittest.TestCase):
         return subprocess.run([sys.executable, str(LC_PATH), *args], cwd=cwd or self.d, input=stdin,
                               capture_output=True, text=True)
 
+    def test_base_is_tracked_mr_target_not_main(self):
+        self.commit({"src/main/java/Review.java": java("Review", block("r", 3))}, "mr target work")
+        self.git("checkout", "-q", "-b", "stacked")
+        self.commit({"src/main/java/Mine.java": java("Mine", block("m", 2))})
+        main_base = lc.resolve_base(str(self.d), None)
+        self.git("branch", "-q", "-u", "feat")
+        for head in (None, "HEAD"):
+            base = lc.resolve_base(str(self.d), head)
+            self.assertNotEqual(base, main_base)
+            self.assertEqual(lc.analyze(str(self.d), base, head, None, False)["loc"]["prod"], [6, 0])
+
     def test_classification_counts_committed_and_uncommitted(self):
         self.commit({"src/main/java/Foo.java": java("Foo", block("f", 3)),
                      "src/test/java/FooTest.java": java("FooTest", block("t", 2)),

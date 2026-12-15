@@ -3,7 +3,8 @@
 
   lean_check.py [BASE] [--budget N] [--libs] [--json | --summary] [--hook] [--head REF]
 
-BASE defaults to the branch start (merge-base with origin/HEAD, main, master, ...).
+BASE defaults to the branch start: merge-base with the upstream when it is another branch
+(e.g. `git branch -u origin/<MR target>`), else with origin/HEAD, main, master, ...
 Diff = BASE..HEAD plus the working tree plus untracked files. With --head REF the
 check reads only git objects (BASE..REF), never the working tree.
 Reports line counts per class, duplicate blocks, comment ratio, single-use types,
@@ -90,7 +91,14 @@ def resolve_base(top, head):
     tip = git(top, "rev-parse", h)[1].strip()
     cands = ["origin/HEAD", "main", "master", "origin/main", "origin/master"]
     cand = next((c for c in cands if git(top, "rev-parse", "--verify", "-q", c + "^{commit}")[0] == 0), None)
-    for c in ([cand] if cand else []) + ([] if head else ["@{upstream}"]):
+    first = []
+    if h == "HEAD":  # a branch that tracks another branch (its MR target) starts there, not at main
+        up = git(top, "rev-parse", "--abbrev-ref", "@{upstream}")
+        br = git(top, "symbolic-ref", "--short", "-q", "HEAD")[1].strip()
+        up = up[1].strip() if up[0] == 0 else ""
+        if up and br and up != br and not up.endswith("/" + br):
+            first = [up]
+    for c in first + ([cand] if cand else []) + (["@{upstream}"] if h == "HEAD" else []):
         rc, mb = git(top, "merge-base", h, c)
         if rc == 0 and mb.strip() and mb.strip() != tip:
             return mb.strip()
