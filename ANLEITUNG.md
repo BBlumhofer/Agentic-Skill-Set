@@ -1,6 +1,6 @@
 # Anleitung: So arbeitest du mit dem Setup
 
-Stand 2026-12-13, lean-stack 0.4.0. Warum das Setup so aussieht, steht in [VORSCHLAG.md](VORSCHLAG.md).
+Stand 2026-12-15, lean-stack 0.5.0. Warum das Setup so aussieht, steht in [VORSCHLAG.md](VORSCHLAG.md).
 
 ## Was installiert ist
 
@@ -12,7 +12,8 @@ Stand 2026-12-13, lean-stack 0.4.0. Warum das Setup so aussieht, steht in [VORSC
 | Pocock-Skills (grilling, to-spec, to-tickets, wayfinder, implement, tdd, handoff …) | **nur im Projekt `agent_transfer`** (`.claude/skills`) | wie bisher |
 | `reuse-scan` | Plugin lean-stack | automatisch, oder „gibt es das schon?“ |
 | `lean-gate` | Plugin lean-stack | automatisch vor Push/MR, oder „lean gate“ |
-| `scope-cut` | Plugin lean-stack | nur von Hand: `/lean-stack:scope-cut` |
+| `why` | Plugin lean-stack | automatisch, bei „warum ist das so?“ |
+| `scope-cut` und die Skills aus pstack (unten) | Plugin lean-stack | nur von Hand: `/lean-stack:<name>` |
 | Agent `lean-scout` (Haiku) | Plugin lean-stack | „lass lean-scout suchen, wo …“ |
 | Agent `lean-builder` (Sonnet) | Plugin lean-stack | „setz Schritt X mit lean-builder um“ |
 | Git-Guard | Plugin-Hook | immer, bei jedem Git-Befehl des Agenten |
@@ -46,6 +47,27 @@ Die Größe schätzt du selbst ein, es gibt keinen Router mehr.
 - Suchen und Inventur: `lean-scout` (Haiku).
 - Klar beschriebene Umsetzungsschritte: `lean-builder` (Sonnet).
 - Alle anderen Subagenten laufen jetzt automatisch auf Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL`).
+
+## Manuelle Skills aus pstack
+
+Alle starten nur, wenn du sie aufrufst (`/lean-stack:<name>`), und kosten bis dahin keinen Kontext.
+
+| Wann | Skill |
+|---|---|
+| Kann dieses Protokoll hängen bleiben oder doppelt vergeben? Ablauf zeichnen | `statechart`: TLA+-Spezifikation, TLC-Lauf, Mermaid-Diagramm für Obsidian |
+| Ein Protokoll dauerhaft absichern, auch nach Codeänderungen | `model-check`: legt einen Prüf-Skill im Repo an und hält ihn aktuell |
+| End-to-end prüfen, ob ein Verhalten im laufenden System stimmt | `create-verification`: erzeugt einmalig einen `verify`-Skill fürs Repo |
+| Was bricht meine Änderung außerhalb des Diffs (andere Repos, Node-IDs, idShorts)? | `blast-radius` |
+| Kritische Änderung hart prüfen lassen | `interrogate`: drei Prüfer, jeder Befund muss durch einen Lauf belegt sein |
+| Wichtige Entwurfsentscheidung, mehrere Varianten vergleichen | `arena`: Kandidaten, Richter, Zusammenführen |
+| Viele unabhängige Teilaufgaben parallel | `swarm` |
+| MR grün bekommen (Konflikte, Pipeline, Kommentare) | `babysit-mr`: fragt vor jedem Push, merged nie |
+| MR reviewbar machen, Beschreibung schreiben | `make-mr-easy-to-review` |
+| Merge-Konflikte | `fix-merge-conflicts` |
+| Derselbe Review-Kommentar kommt immer wieder | `correct`: macht daraus Checks oder Tests |
+| Langer Lauf ohne Aufsicht, danach nachvollziehen | `show-me-your-work`: Entscheidungslog unter `.audit/` |
+
+`interrogate`, `arena` und `swarm` zeigen zuerst Agenten, Modelle und eine grobe Kostenschätzung und warten auf dein Ja. Die GitLab-Skills brauchen das GitLab-Plugin, einmal mit `/mcp` angemeldet. `statechart` braucht `tla2tools.jar` 1.7.4 unter `~\.lean-stack\` (das Skript sagt, woher).
 
 ## Was die Hooks tun
 

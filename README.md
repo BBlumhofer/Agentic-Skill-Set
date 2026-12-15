@@ -2,13 +2,19 @@
 
 Personal Claude Code marketplace. How to work with it: [ANLEITUNG.md](ANLEITUNG.md). Plan and rationale: [VORSCHLAG.md](VORSCHLAG.md).
 
-## lean-stack (0.4.0)
+## lean-stack (0.5.0)
 
 A thin house layer over ponytail and Matt Pocock's skills.
 
 - **Skill `reuse-scan`**: before new code is written, it searches the house libraries across repos (Java, SARL and Python sources, Maven jars) plus the current repo, and records per building block whether something was reused or why it is new.
 - **Skill `lean-gate`**: before push or MR, `scripts/lean_check.py` measures the diff against the branch start (lines per class and budget, copied blocks inside the diff, in the repo and in the libraries, comment ratio, single-use types, config options nobody sets, commit sizes), then the agent fixes or justifies each finding and runs `ponytail-review`. It also holds the commit-as-you-go rules (separate data, code with tests, docs; under about 200 added lines).
 - **Skill `scope-cut`** (manual, `/scope-cut`): after grilling or a spec draft, measures comparable code, tabulates blocks (reuse, estimated prod lines, needed for first use), cuts the rest into an Out-of-scope list and writes `Budget: N prod lines` into the spec; `lean-gate` reads that line.
+- **Skill `why`** (automatic): answers "warum ist das so?" from git history and GitLab MR discussions, with citations.
+- **Manual skills adapted from pstack** (see [THIRD_PARTY.md](plugins/lean-stack/THIRD_PARTY.md)):
+  - verification: `statechart` (TLA+ spec, TLC run, Mermaid chart; `scripts/tlc_run.py`), `model-check` (keeps a model-checked promise in sync with the code), `create-verification` (generates a repo-local end-to-end `verify` skill), `blast-radius` (what a change breaks outside its diff, incl. other repos via the reuse index);
+  - multi-run, each asks for your yes with a cost estimate first: `interrogate` (adversarial review, findings must be proven by a run), `arena` (several candidates, judge, graft), `swarm` (parallel workers, one report);
+  - GitLab and git: `babysit-mr` (drives an MR to green, asks before every push, never merges), `make-mr-easy-to-review`, `fix-merge-conflicts`;
+  - process: `correct` (turns repeated corrections into checks), `show-me-your-work` (decision log for long runs).
 - **Agents `lean-scout`** (haiku, read-only search) **and `lean-builder`** (sonnet, implements one specified step, commits small, never pushes): the model per role is fixed in their frontmatter, not in instructions.
 - **Hook `lean_check --hook`** (Stop): prints the one-line summary as a system message when code changed since the branch start. Never blocks, always exits 0.
 - **Hook `git_guard`** (PreToolUse on Bash/PowerShell): blocks force pushes and asks before pushing to `main`/`master` or running `git reset --hard`. It also blocks a push when `lean_check` finds hard failures in the committed branch (duplicate blocks, a commit adding over 1,000 lines). Only the agent's pushes go through it; turn it off with `LEAN_STACK_PUSH_GATE=0` in Claude Code's environment.
