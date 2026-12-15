@@ -14,3 +14,11 @@ pstack is under the MIT License:
 > The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Vendored skills
+
+These skills are copied unchanged, apart from slash commands now spelled `/lean-stack:<name>`. They live in this plugin so that every personal skill shows up under the `lean-stack:` prefix.
+
+- From Matt Pocock's skills (https://github.com/mattpocock/skills, MIT License, Copyright (c) 2026 Matt Pocock), via `agent_transfer/.claude/skills`: `ask-matt`, `codebase-design`, `diagnosing-bugs`, `domain-modeling`, `grill-me`, `grill-with-docs`, `grilling`, `handoff`, `implement`, `implement-spec`, `improve-codebase-architecture`, `pr`, `prototype`, `research`, `retro`, `setup-matt-pocock-skills`, `spec-review`, `tdd`, `teach`, `to-questionnaire`, `to-spec`, `to-tickets`, `triage`, `wait-what`, `wayfinder`, `wizard`, `writing-for-agents`. `spec-review` is Pocock's `code-review`, renamed, and the other skills refer to it by that name. The permission notice is the MIT text quoted above, with Matt Pocock as copyright holder.
+- ponytail, `ponytail-review`, `ponytail-audit`, `ponytail-debt`, `ponytail-help`: MIT License, Copyright (c) 2026 DietrichGebert. The license is in each skill folder. `disable-model-invocation: true` is set on audit, debt and help.
+- `humanizer`: MIT License, Copyright (c) 2025 Siqi Chen. The license is in its folder. `context: fork` is set.

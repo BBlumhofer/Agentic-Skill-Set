@@ -1,15 +1,17 @@
 # Anleitung: So arbeitest du mit dem Setup
 
-Stand 2026-12-15, lean-stack 0.5.0. Warum das Setup so aussieht, steht in [VORSCHLAG.md](VORSCHLAG.md).
+Stand 2026-12-15, lean-stack 0.6.0. Warum das Setup so aussieht, steht in [VORSCHLAG.md](VORSCHLAG.md).
 
 ## Was installiert ist
 
+Alle eigenen Skills stecken im Plugin lean-stack. In Listen erscheinen sie als `lean-stack:<name>`, von Hand startest du sie mit `/lean-stack:<name>`. Was keinen Präfix hat, kommt von Claude Code selbst oder aus einem anderen Plugin. Ausnahme: Im Repo `agent_transfer` liegen die Pocock-Skills zusätzlich ohne Präfix unter `.claude/skills`.
+
 | Teil | Wo | Wie es startet |
 |---|---|---|
-| `ponytail`, `ponytail-review` | global (`~/.claude/skills`) | automatisch |
-| `humanizer` | global, läuft als eigener Subagent (`context: fork`) | automatisch; gib ihm den Text oder die Datei mit |
-| `ponytail-audit`, `-debt`, `-help` | global | nur von Hand: `/ponytail-audit` usw. |
-| Pocock-Skills (grilling, to-spec, to-tickets, wayfinder, implement, tdd, handoff …) | global (`~/.claude/skills`), kopiert aus `agent_transfer`; `code-review` heißt dort `spec-review` | teils automatisch, teils von Hand (`/to-spec`, `/handoff` …) |
+| `ponytail`, `ponytail-review` | Plugin lean-stack | automatisch |
+| `humanizer` | Plugin lean-stack, läuft als eigener Subagent (`context: fork`) | automatisch; gib ihm den Text oder die Datei mit |
+| `ponytail-audit`, `-debt`, `-help` | Plugin lean-stack | nur von Hand: `/lean-stack:ponytail-audit` usw. |
+| Pocock-Skills (grilling, to-spec, to-tickets, wayfinder, implement, tdd, handoff …) | Plugin lean-stack, kopiert aus `agent_transfer`; `code-review` heißt dort `spec-review` | teils automatisch, teils von Hand (`/lean-stack:to-spec`, `/lean-stack:handoff` …) |
 | `reuse-scan` | Plugin lean-stack | automatisch, oder „gibt es das schon?“ |
 | `lean-gate` | Plugin lean-stack | automatisch vor Push/MR, oder „lean gate“ |
 | `why` | Plugin lean-stack | automatisch, bei „warum ist das so?“ |
@@ -91,4 +93,4 @@ Alle starten nur, wenn du sie aufrufst (`/lean-stack:<name>`), und kosten bis da
 - **Der Agent darf nicht pushen:** Die Push-Schranke hat angeschlagen. „lean gate“ sagen, oder selbst pushen, wenn die Befunde bleiben sollen. Ganz abschalten: `LEAN_STACK_PUSH_GATE=0` in den `env`-Block von `~/.claude/settings.json`.
 - **humanizer findet keinen Text:** Als Subagent sieht er den Chat nicht. Text oder Dateipfad mitgeben, oder `context: fork` in seiner `SKILL.md` wieder entfernen.
 - **`reuse-scan` findet nichts:** Mit dem Vokabular der Bibliothek noch einmal fragen, also „bid, offer“ statt „Preis“, „submodel element collection“ statt „Liste“. Prüfen, ob die Bibliothek registriert ist (`reuse_index.py list`).
-- **Pocock-Skills aktualisieren:** neue Version nach `agent_transfer/.claude/skills` holen und den Ordner wieder nach `~/.claude/skills` kopieren; `code-review` dabei als `spec-review` ablegen (der Name ist in Claude Code schon vergeben).
+- **Pocock-Skills, ponytail oder humanizer aktualisieren:** die neue Version nach `plugins/lean-stack/skills/<name>` kopieren. Pococks `code-review` dort als `spec-review` ablegen, denn der Name ist in Claude Code schon vergeben. Danach `/<name>` in den Texten zu `/lean-stack:<name>` machen und die Tests laufen lassen. Nicht mehr nach `~/.claude/skills` kopieren, sonst taucht jeder Skill doppelt auf. Die alten globalen Kopien liegen in `~/.claude/skills-backup-2026-12-15`.

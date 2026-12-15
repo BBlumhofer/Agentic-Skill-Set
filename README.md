@@ -2,13 +2,13 @@
 
 Personal Claude Code marketplace. How to work with it: [ANLEITUNG.md](ANLEITUNG.md). Which skill to use at which step, on four pages: [cheat sheet (PDF)](docs/lean-stack-cheatsheet.pdf). Plan and rationale: [VORSCHLAG.md](VORSCHLAG.md).
 
-## lean-stack (0.5.0)
+## lean-stack (0.6.0)
 
-A thin house layer over ponytail and Matt Pocock's skills. Those are not part of this plugin; they are installed globally in `~/.claude/skills`, and Pocock's `code-review` is installed there as `spec-review` so it does not clash with the built-in `/code-review`.
+All personal skills in one plugin, so each one is listed as `lean-stack:<name>` and is easy to tell apart from Claude Code's built-in skills. It bundles ponytail, humanizer and Matt Pocock's skills unchanged (see [THIRD_PARTY.md](plugins/lean-stack/THIRD_PARTY.md)); Pocock's `code-review` is named `spec-review`. On top sits a thin house layer:
 
 - **Skill `reuse-scan`**: before new code is written, it searches the house libraries across repos (Java, SARL and Python sources, Maven jars) plus the current repo, and records per building block whether something was reused or why it is new.
 - **Skill `lean-gate`**: before push or MR, `scripts/lean_check.py` measures the diff against the branch start (lines per class and budget, copied blocks inside the diff, in the repo and in the libraries, comment ratio, single-use types, config options nobody sets, commit sizes), then the agent fixes or justifies each finding and runs `ponytail-review`. It also holds the commit-as-you-go rules (separate data, code with tests, docs; under about 200 added lines).
-- **Skill `scope-cut`** (manual, `/scope-cut`): after grilling or a spec draft, measures comparable code, tabulates blocks (reuse, estimated prod lines, needed for first use), cuts the rest into an Out-of-scope list and writes `Budget: N prod lines` into the spec; `lean-gate` reads that line.
+- **Skill `scope-cut`** (manual, `/lean-stack:scope-cut`): after grilling or a spec draft, measures comparable code, tabulates blocks (reuse, estimated prod lines, needed for first use), cuts the rest into an Out-of-scope list and writes `Budget: N prod lines` into the spec; `lean-gate` reads that line.
 - **Skill `why`** (automatic): answers "warum ist das so?" from git history and GitLab MR discussions, with citations.
 - **Manual skills adapted from pstack** (see [THIRD_PARTY.md](plugins/lean-stack/THIRD_PARTY.md)):
   - verification: `statechart` (TLA+ spec, TLC run, Mermaid chart; `scripts/tlc_run.py`), `model-check` (keeps a model-checked promise in sync with the code), `create-verification` (generates a repo-local end-to-end `verify` skill), `blast-radius` (what a change breaks outside its diff, incl. other repos via the reuse index);

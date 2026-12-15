@@ -154,11 +154,20 @@ class StructureTest(unittest.TestCase):
         manual = {"scope-cut", "statechart", "model-check", "create-verification", "interrogate", "arena",
                   "swarm", "show-me-your-work", "blast-radius", "babysit-mr", "make-mr-easy-to-review",
                   "fix-merge-conflicts", "correct"}
-        self.assertEqual({p.parent.name for p in skills}, auto | manual)
+        # Vendored as-is (see THIRD_PARTY.md); only name and description are checked.
+        vendored = {"ponytail", "ponytail-review", "ponytail-audit", "ponytail-debt", "ponytail-help", "humanizer",
+                    "ask-matt", "codebase-design", "diagnosing-bugs", "domain-modeling", "grill-me", "grill-with-docs",
+                    "grilling", "handoff", "implement", "implement-spec", "improve-codebase-architecture", "pr",
+                    "prototype", "research", "retro", "setup-matt-pocock-skills", "spec-review", "tdd", "teach",
+                    "to-questionnaire", "to-spec", "to-tickets", "triage", "wait-what", "wayfinder", "wizard",
+                    "writing-for-agents"}
+        self.assertEqual({p.parent.name for p in skills}, auto | manual | vendored)
         for p in skills:
             meta, body = self.frontmatter(p)
             self.assertEqual(meta.get("name"), p.parent.name, p)
             self.assertTrue(meta.get("description"), p)
+            if p.parent.name in vendored:
+                continue
             self.assertLess(len(body.split()), 700, p)
             self.assertEqual(str(meta.get("disable-model-invocation", "")).lower() == "true", p.parent.name in manual, p)
         always_loaded = sum(len(self.frontmatter(p)[0]["description"].split()) for p in skills if p.parent.name in auto)
