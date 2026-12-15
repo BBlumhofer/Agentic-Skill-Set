@@ -143,19 +143,32 @@ class GitGuardTest(unittest.TestCase):
 
 class StructureTest(unittest.TestCase):
     def frontmatter(self, path):
-        head = path.read_text(encoding="utf-8").split("---")
+        head = path.read_text(encoding="utf-8").split("---", 2)
         self.assertGreaterEqual(len(head), 3, path)
         meta = dict(l.split(":", 1) for l in head[1].strip().splitlines() if ":" in l and not l.startswith(" "))
         return {k.strip(): v.strip() for k, v in meta.items()}, head[2]
 
     def test_skills(self):
         skills = sorted((ROOT / "skills").glob("*/SKILL.md"))
-        self.assertEqual({p.parent.name for p in skills}, {"reuse-scan", "lean-gate", "scope-cut"})
+        auto = {"reuse-scan", "lean-gate", "why"}
+        manual = {"scope-cut", "statechart", "model-check", "create-verification", "interrogate", "arena",
+                  "swarm", "show-me-your-work", "blast-radius", "babysit-mr", "make-mr-easy-to-review",
+                  "fix-merge-conflicts", "correct"}
+        self.assertEqual({p.parent.name for p in skills}, auto | manual)
         for p in skills:
             meta, body = self.frontmatter(p)
             self.assertEqual(meta.get("name"), p.parent.name, p)
             self.assertTrue(meta.get("description"), p)
             self.assertLess(len(body.split()), 700, p)
+            self.assertEqual(str(meta.get("disable-model-invocation", "")).lower() == "true", p.parent.name in manual, p)
+        always_loaded = sum(len(self.frontmatter(p)[0]["description"].split()) for p in skills if p.parent.name in auto)
+        self.assertLess(always_loaded, 200)
+
+    def test_cost_gate(self):
+        for name in ("interrogate", "arena", "swarm"):
+            body = self.frontmatter(ROOT / "skills" / name / "SKILL.md")[1].lower()
+            self.assertIn("cost", body, name)
+            self.assertRegex(body, r"\byes\b", name)
 
     def test_agents(self):
         agents = sorted((ROOT / "agents").glob("*.md"))
