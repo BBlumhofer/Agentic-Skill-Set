@@ -1,7 +1,7 @@
 ---
 name: lean-gate
 description: Measures a branch diff against the lean rules and fixes what it finds, before push or merge request and at the end of an implementation; also how to commit small while implementing. Use when the user says "lean gate", "before MR", "before push", "vor dem push prüfen", "ist das schlank genug", "zu viel Code?", "klein committen", when the git guard denied a push, or when a review complained about missing reuse, duplicated code, comments, unused config options or oversized commits.
-compatibility: Needs python 3.9+ and git. Uses the ponytail-review skill and, if installed, the spec check of Matt Pocock's code-review skill.
+compatibility: Needs python 3.9+ and git. Uses the ponytail-review skill and, if installed, the spec check of Matt Pocock's code-review skill (installed globally as spec-review).
 ---
 
 # Lean gate
@@ -29,7 +29,7 @@ BASE defaults to the branch start. `--libs` also compares with the libraries reg
 
 3. **Read for what the script misses:** thin wrappers around library classes, a canonical helper that was bypassed, files past 1,000 lines.
 
-4. **One reviewer:** `ponytail-review` on the diff, plus only the spec check of Pocock's `code-review` if installed.
+4. **One reviewer:** `ponytail-review` on the diff, plus only the spec check of Pocock's `spec-review` if installed.
 
 5. **Re-run and report** the before/after summary line.
    Done when no hard failure is left and every warning is fixed or has its reason.
